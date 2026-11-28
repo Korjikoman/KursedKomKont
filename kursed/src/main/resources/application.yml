@@ -1,0 +1,6 @@
+spring:
+  application:
+    name: kursed
+  docker:
+    compose:
+      enabled: false
