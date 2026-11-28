@@ -1,6 +1,10 @@
 spring:
   application:
     name: kursed
-  docker:
-    compose:
-      enabled: false
+  datasource:
+    url: ${POSTGRES_DB_URL:jdbc:postgresql://127.0.0.1:5432/kursed}
+    username: ${POSTGRES_DB_USERNAME:root}
+    password: ${POSTGRES_DB_PASSWORD:root}
+#  docker:
+#    compose:
+#      enabled: false

@@ -1,0 +1,240 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="001-create-tables" author="kursed" dbms="postgresql">
+        <sql splitStatements="true" endDelimiter=";"><![CDATA[
+            CREATE TYPE public.application_status AS ENUM (
+                'PROCESSED',
+                'CANCELLED',
+                'COMPLETED'
+                );
+
+            CREATE TYPE public.order_type AS ENUM (
+                'ENROLLMENT',
+                'EXPULSION',
+                'TRANSFER'
+                );
+
+            CREATE TYPE public.payment_method AS ENUM (
+                'CASH',
+                'CARD',
+                'BANK_TRANSFER'
+                );
+
+            CREATE TYPE public.payment_periodicity AS ENUM (
+                'MONTHLY',
+                'YEARLY',
+                'SEMESTER'
+                );
+
+            CREATE TYPE public.payment_status AS ENUM (
+                'PENDING',
+                'PAID',
+                'CANCELLED'
+                );
+
+            CREATE TABLE public.admission_campaign (
+                                                       admission_campaign_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                                       academic_year character varying(20) NOT NULL,
+                                                       start_date date NOT NULL,
+                                                       end_date date NOT NULL,
+                                                       CONSTRAINT admission_campaign_pkey PRIMARY KEY (admission_campaign_id)
+            );
+
+            CREATE TABLE public.applicant (
+                                              applicant_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                              phone character varying(30),
+                                              email character varying(254),
+                                              CONSTRAINT applicant_pkey PRIMARY KEY (applicant_id)
+            );
+
+            CREATE TABLE public.application (
+                                                application_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                                admission_campaign_id uuid NOT NULL,
+                                                applicant_id uuid NOT NULL,
+                                                application_number character varying(50) NOT NULL,
+                                                submission_date date NOT NULL,
+                                                application_status public.application_status NOT NULL,
+                                                CONSTRAINT application_pkey PRIMARY KEY (application_id)
+            );
+
+            CREATE TABLE public.application_educational_program_priority (
+                                                                             application_id uuid NOT NULL,
+                                                                             educational_program_id uuid NOT NULL,
+                                                                             priority integer NOT NULL,
+                                                                             CONSTRAINT chk_aepp_priority_positive CHECK ((priority > 0)),
+                                                                             CONSTRAINT application_educational_program_priority_pkey PRIMARY KEY (application_id, educational_program_id)
+            );
+
+            CREATE TABLE public.certificate (
+                                                applicant_id uuid NOT NULL,
+                                                certificate_number character varying(100) NOT NULL,
+                                                upload_date date NOT NULL,
+                                                CONSTRAINT certificate_pkey PRIMARY KEY (applicant_id)
+            );
+
+            CREATE TABLE public.contract (
+                                             contract_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                             student_id uuid NOT NULL,
+                                             educational_program_id uuid NOT NULL,
+                                             order_id uuid NOT NULL,
+                                             contract_number character varying(100) NOT NULL,
+                                             conclusion_date date NOT NULL,
+                                             amount numeric(12,2) NOT NULL,
+                                             start_date date NOT NULL,
+                                             end_date date NOT NULL,
+                                             CONSTRAINT contract_pkey PRIMARY KEY (contract_id)
+            );
+
+            CREATE TABLE public.educational_program (
+                                                        educational_program_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                                        specialty_id uuid NOT NULL,
+                                                        direction_code character varying(50) NOT NULL,
+                                                        program_name character varying(255) NOT NULL,
+                                                        study_duration integer NOT NULL,
+                                                        study_form character varying(50) NOT NULL,
+                                                        CONSTRAINT educational_program_pkey PRIMARY KEY (educational_program_id)
+            );
+
+            CREATE TABLE public.enrollment_order (
+                                                     order_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                                     order_number character varying(100) NOT NULL,
+                                                     order_date date NOT NULL,
+                                                     order_type public.order_type NOT NULL,
+                                                     CONSTRAINT enrollment_order_pkey PRIMARY KEY (order_id)
+            );
+
+            CREATE TABLE public.exam_result (
+                                                exam_result_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                                applicant_id uuid NOT NULL,
+                                                score integer NOT NULL,
+                                                exam_year integer NOT NULL,
+                                                exam_type character varying(100) NOT NULL,
+                                                CONSTRAINT exam_result_pkey PRIMARY KEY (exam_result_id)
+            );
+
+            CREATE TABLE public.faculty (
+                                            faculty_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                            faculty_name character varying(255) NOT NULL,
+                                            CONSTRAINT faculty_pkey PRIMARY KEY (faculty_id)
+            );
+
+            CREATE TABLE public.passport (
+                                             passport_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                             personal_data_id uuid NOT NULL,
+                                             series character varying(20),
+                                             passport_number character varying(30),
+                                             issued_by character varying(255),
+                                             issue_date date,
+                                             subdivision_code character varying(20),
+                                             full_name character varying(255),
+                                             birth_date date,
+                                             address character varying(500),
+                                             CONSTRAINT passport_pkey PRIMARY KEY (passport_id)
+            );
+
+            CREATE TABLE public.payment (
+                                            payment_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                            contract_id uuid NOT NULL,
+                                            payment_date date NOT NULL,
+                                            amount numeric(12,2) NOT NULL,
+                                            payment_status public.payment_status NOT NULL,
+                                            payment_method public.payment_method NOT NULL,
+                                            periodicity public.payment_periodicity DEFAULT 'MONTHLY'::public.payment_periodicity NOT NULL,
+                                            CONSTRAINT payment_pkey PRIMARY KEY (payment_id)
+            );
+
+            CREATE TABLE public.personal_data (
+                                                  personal_data_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                                  applicant_id uuid NOT NULL,
+                                                  snils character varying(20) NOT NULL,
+                                                  CONSTRAINT personal_data_pkey PRIMARY KEY (personal_data_id)
+            );
+
+            CREATE TABLE public.specialty (
+                                              specialty_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                              faculty_id uuid NOT NULL,
+                                              specialty_code character varying(50) NOT NULL,
+                                              CONSTRAINT specialty_pkey PRIMARY KEY (specialty_id)
+            );
+
+            CREATE TABLE public.student (
+                                            applicant_id uuid NOT NULL,
+                                            record_book_number character varying(50) NOT NULL,
+                                            enrollment_date date NOT NULL,
+                                            CONSTRAINT student_pkey PRIMARY KEY (applicant_id)
+            );
+
+            CREATE TABLE public.student_study_group (
+                                                        student_id uuid NOT NULL,
+                                                        study_group_id uuid NOT NULL
+            );
+
+            CREATE TABLE public.study_group (
+                                                study_group_id uuid DEFAULT gen_random_uuid() NOT NULL,
+                                                specialty_id uuid NOT NULL,
+                                                group_name character varying(100) NOT NULL,
+                                                course integer NOT NULL,
+                                                admission_year integer NOT NULL,
+                                                CONSTRAINT study_group_pkey PRIMARY KEY (study_group_id)
+            );
+
+            ALTER TABLE ONLY public.application_educational_program_priority
+                ADD CONSTRAINT fk_aepp_application_id FOREIGN KEY (application_id) REFERENCES public.application(application_id) ON DELETE CASCADE;
+
+            ALTER TABLE ONLY public.application_educational_program_priority
+                ADD CONSTRAINT fk_aepp_educational_program_id FOREIGN KEY (educational_program_id) REFERENCES public.educational_program(educational_program_id) ON DELETE CASCADE;
+
+            ALTER TABLE ONLY public.application
+                ADD CONSTRAINT fk_application_admission_campaign_id FOREIGN KEY (admission_campaign_id) REFERENCES public.admission_campaign(admission_campaign_id);
+
+            ALTER TABLE ONLY public.application
+                ADD CONSTRAINT fk_application_applicant_id FOREIGN KEY (applicant_id) REFERENCES public.applicant(applicant_id);
+
+            ALTER TABLE ONLY public.certificate
+                ADD CONSTRAINT fk_certificate_applicant_id FOREIGN KEY (applicant_id) REFERENCES public.applicant(applicant_id);
+
+            ALTER TABLE ONLY public.contract
+                ADD CONSTRAINT fk_contract_educational_program_id FOREIGN KEY (educational_program_id) REFERENCES public.educational_program(educational_program_id);
+
+            ALTER TABLE ONLY public.contract
+                ADD CONSTRAINT fk_contract_order_id FOREIGN KEY (order_id) REFERENCES public.enrollment_order(order_id);
+
+            ALTER TABLE ONLY public.contract
+                ADD CONSTRAINT fk_contract_student_id FOREIGN KEY (student_id) REFERENCES public.student(applicant_id);
+
+            ALTER TABLE ONLY public.educational_program
+                ADD CONSTRAINT fk_educational_program_specialty_id FOREIGN KEY (specialty_id) REFERENCES public.specialty(specialty_id);
+
+            ALTER TABLE ONLY public.exam_result
+                ADD CONSTRAINT fk_exam_result_applicant_id FOREIGN KEY (applicant_id) REFERENCES public.applicant(applicant_id);
+
+            ALTER TABLE ONLY public.passport
+                ADD CONSTRAINT fk_passport_personal_data_id FOREIGN KEY (personal_data_id) REFERENCES public.personal_data(personal_data_id);
+
+            ALTER TABLE ONLY public.payment
+                ADD CONSTRAINT fk_payment_contract_id FOREIGN KEY (contract_id) REFERENCES public.contract(contract_id);
+
+            ALTER TABLE ONLY public.personal_data
+                ADD CONSTRAINT fk_personal_data_applicant_id FOREIGN KEY (applicant_id) REFERENCES public.applicant(applicant_id);
+
+            ALTER TABLE ONLY public.specialty
+                ADD CONSTRAINT fk_specialty_faculty_id FOREIGN KEY (faculty_id) REFERENCES public.faculty(faculty_id);
+
+            ALTER TABLE ONLY public.student
+                ADD CONSTRAINT fk_student_applicant_id FOREIGN KEY (applicant_id) REFERENCES public.applicant(applicant_id);
+
+            ALTER TABLE ONLY public.student_study_group
+                ADD CONSTRAINT fk_student_study_group_student_id FOREIGN KEY (student_id) REFERENCES public.student(applicant_id);
+
+            ALTER TABLE ONLY public.student_study_group
+                ADD CONSTRAINT fk_student_study_group_study_group_id FOREIGN KEY (study_group_id) REFERENCES public.study_group(study_group_id);
+
+            ALTER TABLE ONLY public.study_group
+                ADD CONSTRAINT fk_study_group_specialty_id FOREIGN KEY (specialty_id) REFERENCES public.specialty(specialty_id);
+            ]]></sql>
+    </changeSet>
+</databaseChangeLog>
