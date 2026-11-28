@@ -1,0 +1,225 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="002-insert-test-data" author="kursed" dbms="postgresql">
+        <sql splitStatements="true" endDelimiter=";"><![CDATA[
+            INSERT INTO public.admission_campaign (admission_campaign_id, academic_year, start_date, end_date) VALUES
+                                                                                                                   ('1e154c00-f7f7-5d4f-a16b-f33d9cbd2c10', '2025/2026', '2025-06-20', '2025-08-31'),
+                                                                                                                   ('dde735e0-2a39-551d-8813-d63592b9ce3d', '2026/2027', '2026-06-20', '2026-08-31');
+
+            INSERT INTO public.faculty (faculty_id, faculty_name) VALUES
+                                                                      ('cd2ceced-c394-5e8b-8dab-f80fdb24d664', 'Факультет информационных технологий'),
+                                                                      ('3097659e-29fa-5482-91c8-4fb14755dee1', 'Факультет экономики и управления');
+
+            INSERT INTO public.specialty (specialty_id, faculty_id, specialty_code) VALUES
+                                                                                        ('61db0f16-d1fd-510b-88ee-314796504527', 'cd2ceced-c394-5e8b-8dab-f80fdb24d664', '09.03.04'),
+                                                                                        ('6d97e073-c97d-5b20-900e-147b72452353', 'cd2ceced-c394-5e8b-8dab-f80fdb24d664', '09.03.03'),
+                                                                                        ('664e2942-b615-572d-bfc5-1168f37c520b', '3097659e-29fa-5482-91c8-4fb14755dee1', '38.03.01');
+
+            INSERT INTO public.educational_program
+            (educational_program_id, specialty_id, direction_code, program_name, study_duration, study_form)
+            VALUES
+                ('1bb0078c-daae-5377-87a3-67bf4b0a62ba', '61db0f16-d1fd-510b-88ee-314796504527', '09.03.04', 'Программная инженерия', 4, 'Очная'),
+                ('5e46b1ee-f77f-57fa-8b4d-d39d840851d6', '6d97e073-c97d-5b20-900e-147b72452353', '09.03.03', 'Прикладная информатика', 4, 'Очная'),
+                ('a4e3c17d-84c3-5064-b2fa-63fe8bed911e', '664e2942-b615-572d-bfc5-1168f37c520b', '38.03.01', 'Экономика', 4, 'Очная');
+
+            INSERT INTO public.study_group (study_group_id, specialty_id, group_name, course, admission_year) VALUES
+                                                                                                                  ('ba306fdb-791a-5e5f-afbf-abb5d6a3c0ba', '61db0f16-d1fd-510b-88ee-314796504527', 'ПИ-26-01', 1, 2026),
+                                                                                                                  ('0a0808ac-e529-564f-8231-e9038a376f69', '6d97e073-c97d-5b20-900e-147b72452353', 'ПИН-26-01', 1, 2026),
+                                                                                                                  ('097a307d-9f98-549f-b740-0521db2bbe3f', '664e2942-b615-572d-bfc5-1168f37c520b', 'ЭК-26-01', 1, 2026),
+                                                                                                                  ('fddadb2f-098f-59e8-9b15-4dfe9ad23b25', '61db0f16-d1fd-510b-88ee-314796504527', 'ПИ-25-01', 2, 2025);
+
+            INSERT INTO public.enrollment_order (order_id, order_number, order_date, order_type) VALUES
+                                                                                                     ('07a31900-6c22-5113-aa6e-7c1ca42f220e', '2025-З/01', '2025-08-25', 'ENROLLMENT'),
+                                                                                                     ('b1e604b8-5fd5-5761-9da1-0bbc4ec6bf24', '2026-З/01', '2026-08-25', 'ENROLLMENT');
+
+            INSERT INTO public.applicant (applicant_id, phone, email) VALUES
+                                                                          ('d90a72ce-bf2c-5e0d-9fb9-836159aacf31', '+7 964 123-11-01', 'anna.leskova@mail.ru'),
+                                                                          ('0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', '+7 964 123-11-02', 'mikhail.vetrov@mail.ru'),
+                                                                          ('75d05f7d-826b-535c-9bd4-435f5fa5ea34', '+7 964 123-11-03', 'daria.rodina@mail.ru'),
+                                                                          ('afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', '+7 234 123-11-04', 'artem.lanskoy@mail.ru'),
+                                                                          ('ba0d71a3-a425-5591-a6dc-9f71dc8ba662', '+7 234 123-11-05', 'polina.mironova@mail.ru'),
+                                                                          ('b029cf81-393c-59ac-8e77-6c6867d2f46d', '+7 234 123-11-06', 'kirill.lipatov@mail.ru'),
+                                                                          ('0db94dbf-efbd-5081-8db3-764d64e02639', '+7 234 123-11-07', 'eliza.zorina@mail.ru'),
+                                                                          ('be588426-0776-5543-a593-ae366d9db5c7', '+7 905 123-11-08', 'daniil.ryabov@mail.ru'),
+                                                                          ('0b83536a-8737-5b9a-9539-8f8c9b1175c8', '+7 905 123-22-09', 'sofia.polyanskaya@mail.ru'),
+                                                                          ('f69d7cda-52d3-55b2-9da2-7cc89b0da829', '+7 905 123-22-10', 'ivan.yarovoy@mail.ru');
+
+            INSERT INTO public.personal_data (personal_data_id, applicant_id, snils) VALUES
+                                                                                         ('b59ee648-c6a5-5018-970d-17006eec944b', 'd90a72ce-bf2c-5e0d-9fb9-836159aacf31', '123-111-001 00'),
+                                                                                         ('3f7421c6-2378-5ab6-80cd-ec6b39666e38', '0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', '234-222-002 00'),
+                                                                                         ('dbe219f9-a014-50f1-b213-c68d6cc93188', '75d05f7d-826b-535c-9bd4-435f5fa5ea34', '345-333-003 00'),
+                                                                                         ('b762b3ca-bf34-5de6-92d9-ace63d71d8e6', 'afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', '456-444-004 00'),
+                                                                                         ('f18512a0-7a14-5a69-9d96-4f06e278ad37', 'ba0d71a3-a425-5591-a6dc-9f71dc8ba662', '567-555-005 00'),
+                                                                                         ('e05013a9-cace-58ee-9eb1-6b04166bf2ff', 'b029cf81-393c-59ac-8e77-6c6867d2f46d', '678-666-006 00'),
+                                                                                         ('0ae6106e-4a36-5429-bf27-fccb3146417e', '0db94dbf-efbd-5081-8db3-764d64e02639', '789-777-007 00'),
+                                                                                         ('9a3fed2f-257d-5a1b-b243-0b0d58b29e02', 'be588426-0776-5543-a593-ae366d9db5c7', '890-888-008 00'),
+                                                                                         ('21a0d46a-b4d1-5460-851a-f20c1654d9ff', '0b83536a-8737-5b9a-9539-8f8c9b1175c8', '436-999-009 00'),
+                                                                                         ('70a3792f-8c82-5368-8393-210fbc47c2e0', 'f69d7cda-52d3-55b2-9da2-7cc89b0da829', '122-876-010 00');
+
+            INSERT INTO public.passport
+            (passport_id, personal_data_id, series, passport_number, issued_by, issue_date, subdivision_code, full_name, birth_date, address)
+            VALUES
+                ('e8ace2dd-5104-5a58-b4a4-f3e80031c5ae', 'b59ee648-c6a5-5018-970d-17006eec944b', '0120', '000001', 'ОВМ Центрального района', '2022-02-14', '120-050', 'Анна Сергеевна Лескова', '2008-02-14', 'г. Примерск, ул. Студенческая, д. 1'),
+                ('38a2fb2f-79a6-55cf-9e62-8729d21d4762', '3f7421c6-2378-5ab6-80cd-ec6b39666e38', '0120', '000002', 'ОВМ Центрального района', '2022-05-09', '120-050', 'Михаил Олегович Ветров', '2008-05-09', 'г. Примерск, ул. Студенческая, д. 2'),
+                ('14b4c946-c9c4-57f0-b381-c5c9d9edf132', 'dbe219f9-a014-50f1-b213-c68d6cc93188', '0120', '000003', 'ОВМ Центрального района', '2021-11-21', '120-050', 'Дарья Ильинична Родина', '2007-11-21', 'г. Примерск, ул. Студенческая, д. 3'),
+                ('00254bda-3e9f-50a1-b9af-1040aa8244d5', 'b762b3ca-bf34-5de6-92d9-ace63d71d8e6', '0120', '000004', 'ОВМ Центрального района', '2022-01-30', '120-050', 'Артём Павлович Ланской', '2008-01-30', 'г. Примерск, ул. Студенческая, д. 4'),
+                ('ce3dfc05-6f86-5eb7-9883-d31d232cfa12', 'f18512a0-7a14-5a69-9d96-4f06e278ad37', '0120', '000005', 'ОВМ Центрального района', '2022-04-16', '120-050', 'Полина Андреевна Миронова', '2008-04-16', 'г. Примерск, ул. Студенческая, д. 5'),
+                ('4cc405de-47b6-59c5-8abd-1da578301b3f', 'e05013a9-cace-58ee-9eb1-6b04166bf2ff', '0120', '000006', 'ОВМ Центрального района', '2022-03-12', '120-050', 'Кирилл Денисович Липатов', '2008-03-12', 'г. Примерск, ул. Студенческая, д. 6'),
+                ('cdba62f7-fda2-5c68-b2ca-a87569984312', '0ae6106e-4a36-5429-bf27-fccb3146417e', '0120', '000007', 'ОВМ Центрального района', '2021-02-25', '120-050', 'Елизавета Романовна Зорина', '2007-02-25', 'г. Примерск, ул. Студенческая, д. 7'),
+                ('50492ceb-a315-505c-bc43-de0b1fe6e824', '9a3fed2f-257d-5a1b-b243-0b0d58b29e02', '0120', '000008', 'ОВМ Центрального района', '2021-06-03', '120-050', 'Даниил Викторович Рябов', '2007-06-03', 'г. Примерск, ул. Студенческая, д. 8'),
+                ('b1f19eae-48e3-5ed3-9d04-baead81daf0b', '21a0d46a-b4d1-5460-851a-f20c1654d9ff', '0120', '000009', 'ОВМ Центрального района', '2022-07-01', '120-050', 'София Никитична Полянская', '2008-07-01', 'г. Примерск, ул. Студенческая, д. 9'),
+                ('c5131bf4-c4c7-5ced-9c65-31b2bead0a18', '70a3792f-8c82-5368-8393-210fbc47c2e0', '0120', '000010', 'ОВМ Центрального района', '2022-08-17', '120-050', 'Иван Алексеевич Яровой', '2008-08-17', 'г. Примерск, ул. Студенческая, д. 10');
+
+            INSERT INTO public.certificate (applicant_id, certificate_number, upload_date) VALUES
+                                                                                               ('d90a72ce-bf2c-5e0d-9fb9-836159aacf31', '00000000000001', '2026-07-06'),
+                                                                                               ('0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', '00000000000002', '2026-07-07'),
+                                                                                               ('75d05f7d-826b-535c-9bd4-435f5fa5ea34', '00000000000003', '2026-07-08'),
+                                                                                               ('afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', '00000000000004', '2026-07-09'),
+                                                                                               ('ba0d71a3-a425-5591-a6dc-9f71dc8ba662', '00000000000005', '2026-07-10'),
+                                                                                               ('b029cf81-393c-59ac-8e77-6c6867d2f46d', '00000000000006', '2026-07-11'),
+                                                                                               ('0db94dbf-efbd-5081-8db3-764d64e02639', '00000000000007', '2025-07-12'),
+                                                                                               ('be588426-0776-5543-a593-ae366d9db5c7', '00000000000008', '2025-07-13');
+
+            INSERT INTO public.exam_result (exam_result_id, applicant_id, score, exam_year, exam_type) VALUES
+                                                                                                           ('5b3c0f03-af06-56bc-b82c-bcfe71894704', 'd90a72ce-bf2c-5e0d-9fb9-836159aacf31', 95, 2026, 'Математика'),
+                                                                                                           ('366c4835-f86d-5624-a164-2d8f54879833', 'd90a72ce-bf2c-5e0d-9fb9-836159aacf31', 91, 2026, 'Русский язык'),
+                                                                                                           ('65b10a80-bf54-555c-9cf3-3b4c366c18cc', 'd90a72ce-bf2c-5e0d-9fb9-836159aacf31', 94, 2026, 'Информатика'),
+                                                                                                           ('d7f8aed7-5d09-5a7a-9637-22cc803ede13', '0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', 97, 2026, 'Математика'),
+                                                                                                           ('a652acda-c423-5758-88b8-561044505cef', '0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', 89, 2026, 'Русский язык'),
+                                                                                                           ('37cbbfe7-9860-5b1d-a2d0-fd28ecbb6cbf', '0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', 94, 2026, 'Информатика'),
+                                                                                                           ('ba73d9ed-d2b9-544e-803d-9b0a20375e47', '75d05f7d-826b-535c-9bd4-435f5fa5ea34', 87, 2026, 'Математика'),
+                                                                                                           ('2e93ce4c-9cbd-5bb1-8171-e3f1929d8715', '75d05f7d-826b-535c-9bd4-435f5fa5ea34', 85, 2026, 'Русский язык'),
+                                                                                                           ('3f586266-9878-5f62-963b-ef1e228cce27', '75d05f7d-826b-535c-9bd4-435f5fa5ea34', 90, 2026, 'Информатика'),
+                                                                                                           ('919f6b88-f0de-59cf-9298-4cacf2dd20b2', 'afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', 82, 2026, 'Математика'),
+                                                                                                           ('d041425f-c711-5551-92dd-3d9633cebbe1', 'afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', 79, 2026, 'Русский язык'),
+                                                                                                           ('4a5d968b-7988-57d4-94e0-e13620907ea1', 'afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', 85, 2026, 'Информатика'),
+                                                                                                           ('03c123dc-feda-597e-ba94-7fd9f13e3466', 'ba0d71a3-a425-5591-a6dc-9f71dc8ba662', 84, 2026, 'Математика'),
+                                                                                                           ('1965ff2a-c798-5651-bd23-2505c1dd5153', 'ba0d71a3-a425-5591-a6dc-9f71dc8ba662', 91, 2026, 'Русский язык'),
+                                                                                                           ('63894ef4-71ee-52c8-a277-1de57106baf2', 'ba0d71a3-a425-5591-a6dc-9f71dc8ba662', 87, 2026, 'Обществознание'),
+                                                                                                           ('158fe210-06b4-5c4c-be21-c5c679bf705e', 'b029cf81-393c-59ac-8e77-6c6867d2f46d', 79, 2026, 'Математика'),
+                                                                                                           ('ae714e18-4d85-5ffb-8e7e-8680c74e9fb1', 'b029cf81-393c-59ac-8e77-6c6867d2f46d', 83, 2026, 'Русский язык'),
+                                                                                                           ('3723a3b9-ca94-56a9-a80d-d487b1c8d95d', 'b029cf81-393c-59ac-8e77-6c6867d2f46d', 88, 2026, 'Обществознание'),
+                                                                                                           ('9f771d5a-0e64-5580-be05-a35894314b91', '0db94dbf-efbd-5081-8db3-764d64e02639', 91, 2025, 'Математика'),
+                                                                                                           ('737be266-c163-5b25-a247-99a7b5d4a9ef', '0db94dbf-efbd-5081-8db3-764d64e02639', 88, 2025, 'Русский язык'),
+                                                                                                           ('3a08cb17-b186-5f6c-bffe-a2be304d1b04', '0db94dbf-efbd-5081-8db3-764d64e02639', 93, 2025, 'Информатика'),
+                                                                                                           ('52b22f2c-2818-5786-9dc0-bcf7256d8411', 'be588426-0776-5543-a593-ae366d9db5c7', 86, 2025, 'Математика'),
+                                                                                                           ('a3cf5504-0270-5b7c-a191-8a0a795ca318', 'be588426-0776-5543-a593-ae366d9db5c7', 81, 2025, 'Русский язык'),
+                                                                                                           ('b8fbcb2f-5264-5de2-99d4-f8b89ef8551d', 'be588426-0776-5543-a593-ae366d9db5c7', 89, 2025, 'Информатика'),
+                                                                                                           ('a9764450-6d49-55b6-977f-224886f4d756', '0b83536a-8737-5b9a-9539-8f8c9b1175c8', 73, 2026, 'Математика'),
+                                                                                                           ('2ddeec8c-b09d-501b-a078-6ee76ed42d73', '0b83536a-8737-5b9a-9539-8f8c9b1175c8', 78, 2026, 'Русский язык'),
+                                                                                                           ('92a4bb30-2e5e-5244-a70b-06130521ca45', '0b83536a-8737-5b9a-9539-8f8c9b1175c8', 76, 2026, 'Информатика'),
+                                                                                                           ('5bea9aaf-da2d-5b62-89cb-8532a7c018d7', 'f69d7cda-52d3-55b2-9da2-7cc89b0da829', 68, 2026, 'Математика'),
+                                                                                                           ('4a16dc26-1d81-58c5-bf17-accadcd10e72', 'f69d7cda-52d3-55b2-9da2-7cc89b0da829', 72, 2026, 'Русский язык'),
+                                                                                                           ('f9fd5097-1529-5662-a6ea-b913f0608d6c', 'f69d7cda-52d3-55b2-9da2-7cc89b0da829', 74, 2026, 'Обществознание');
+
+            INSERT INTO public.application
+            (application_id, admission_campaign_id, applicant_id, application_number, submission_date, application_status)
+            VALUES
+                ('64d834be-45cb-5341-9183-829c7dd8e012', 'dde735e0-2a39-551d-8813-d63592b9ce3d', 'd90a72ce-bf2c-5e0d-9fb9-836159aacf31', 'П-2026-1', '2026-07-06', 'COMPLETED'),
+                ('5b1c07b7-c168-59da-8ae5-e4147fef8a33', 'dde735e0-2a39-551d-8813-d63592b9ce3d', '0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', 'П-2026-2', '2026-07-07', 'COMPLETED'),
+                ('fec5ebf6-377b-5991-a92b-4e08ecae02b0', 'dde735e0-2a39-551d-8813-d63592b9ce3d', '75d05f7d-826b-535c-9bd4-435f5fa5ea34', 'П-2026-3', '2026-07-08', 'COMPLETED'),
+                ('4f306cd4-ce42-59f0-b7f2-1f9bf1a61bbe', 'dde735e0-2a39-551d-8813-d63592b9ce3d', 'afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', 'П-2026-4', '2026-07-09', 'COMPLETED'),
+                ('51a33494-ce6c-5dad-ada9-4cdb65971ba4', 'dde735e0-2a39-551d-8813-d63592b9ce3d', 'ba0d71a3-a425-5591-a6dc-9f71dc8ba662', 'П-2026-5', '2026-07-10', 'COMPLETED'),
+                ('39a3cf97-bef5-5c35-a121-bbbcff1df7fa', 'dde735e0-2a39-551d-8813-d63592b9ce3d', 'b029cf81-393c-59ac-8e77-6c6867d2f46d', 'П-2026-6', '2026-07-11', 'COMPLETED'),
+                ('19ed211c-3da5-58d3-adc2-0a0b6fe7afcb', '1e154c00-f7f7-5d4f-a16b-f33d9cbd2c10', '0db94dbf-efbd-5081-8db3-764d64e02639', 'П-2025-7', '2025-07-12', 'COMPLETED'),
+                ('144e04bf-3904-500f-8599-e242a73226ed', '1e154c00-f7f7-5d4f-a16b-f33d9cbd2c10', 'be588426-0776-5543-a593-ae366d9db5c7', 'П-2025-8', '2025-07-13', 'COMPLETED'),
+                ('2fc3a6f3-f0a2-55e8-aa17-47a5a02252dc', 'dde735e0-2a39-551d-8813-d63592b9ce3d', '0b83536a-8737-5b9a-9539-8f8c9b1175c8', 'П-2026-9', '2026-07-14', 'PROCESSED'),
+                ('7a375fd3-c84a-59f3-a6f7-356d35642879', 'dde735e0-2a39-551d-8813-d63592b9ce3d', 'f69d7cda-52d3-55b2-9da2-7cc89b0da829', 'П-2026-10', '2026-07-15', 'CANCELLED');
+
+            INSERT INTO public.application_educational_program_priority
+                (application_id, educational_program_id, priority)
+            VALUES
+                ('64d834be-45cb-5341-9183-829c7dd8e012', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 1),
+                ('64d834be-45cb-5341-9183-829c7dd8e012', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 2),
+                ('5b1c07b7-c168-59da-8ae5-e4147fef8a33', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 1),
+                ('5b1c07b7-c168-59da-8ae5-e4147fef8a33', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 2),
+                ('fec5ebf6-377b-5991-a92b-4e08ecae02b0', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 1),
+                ('fec5ebf6-377b-5991-a92b-4e08ecae02b0', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 2),
+                ('4f306cd4-ce42-59f0-b7f2-1f9bf1a61bbe', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 1),
+                ('4f306cd4-ce42-59f0-b7f2-1f9bf1a61bbe', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 2),
+                ('51a33494-ce6c-5dad-ada9-4cdb65971ba4', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 1),
+                ('51a33494-ce6c-5dad-ada9-4cdb65971ba4', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 2),
+                ('39a3cf97-bef5-5c35-a121-bbbcff1df7fa', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 1),
+                ('39a3cf97-bef5-5c35-a121-bbbcff1df7fa', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 2),
+                ('19ed211c-3da5-58d3-adc2-0a0b6fe7afcb', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 1),
+                ('19ed211c-3da5-58d3-adc2-0a0b6fe7afcb', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 2),
+                ('144e04bf-3904-500f-8599-e242a73226ed', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 1),
+                ('144e04bf-3904-500f-8599-e242a73226ed', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 2),
+                ('2fc3a6f3-f0a2-55e8-aa17-47a5a02252dc', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 1),
+                ('2fc3a6f3-f0a2-55e8-aa17-47a5a02252dc', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 2),
+                ('7a375fd3-c84a-59f3-a6f7-356d35642879', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 1),
+                ('7a375fd3-c84a-59f3-a6f7-356d35642879', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 2);
+
+            INSERT INTO public.student (applicant_id, record_book_number, enrollment_date) VALUES
+                                                                                               ('d90a72ce-bf2c-5e0d-9fb9-836159aacf31', '48371625', '2026-09-01'),
+                                                                                               ('0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', '91520487', '2026-09-01'),
+                                                                                               ('75d05f7d-826b-535c-9bd4-435f5fa5ea34', '62743810', '2026-09-01'),
+                                                                                               ('afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', '35296174', '2026-09-01'),
+                                                                                               ('ba0d71a3-a425-5591-a6dc-9f71dc8ba662', '87406329', '2026-09-01'),
+                                                                                               ('b029cf81-393c-59ac-8e77-6c6867d2f46d', '14958263', '2026-09-01'),
+                                                                                               ('0db94dbf-efbd-5081-8db3-764d64e02639', '76031592', '2025-09-01'),
+                                                                                               ('be588426-0776-5543-a593-ae366d9db5c7', '21864705', '2025-09-01');
+
+            INSERT INTO public.student_study_group (student_id, study_group_id) VALUES
+                                                                                    ('d90a72ce-bf2c-5e0d-9fb9-836159aacf31', 'ba306fdb-791a-5e5f-afbf-abb5d6a3c0ba'),
+                                                                                    ('0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', 'ba306fdb-791a-5e5f-afbf-abb5d6a3c0ba'),
+                                                                                    ('75d05f7d-826b-535c-9bd4-435f5fa5ea34', '0a0808ac-e529-564f-8231-e9038a376f69'),
+                                                                                    ('afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', '0a0808ac-e529-564f-8231-e9038a376f69'),
+                                                                                    ('ba0d71a3-a425-5591-a6dc-9f71dc8ba662', '097a307d-9f98-549f-b740-0521db2bbe3f'),
+                                                                                    ('b029cf81-393c-59ac-8e77-6c6867d2f46d', '097a307d-9f98-549f-b740-0521db2bbe3f'),
+                                                                                    ('0db94dbf-efbd-5081-8db3-764d64e02639', 'fddadb2f-098f-59e8-9b15-4dfe9ad23b25'),
+                                                                                    ('be588426-0776-5543-a593-ae366d9db5c7', 'fddadb2f-098f-59e8-9b15-4dfe9ad23b25');
+
+            INSERT INTO public.contract
+            (contract_id, student_id, educational_program_id, order_id, contract_number, conclusion_date, amount, start_date, end_date)
+            VALUES
+                ('a343c3df-083c-592e-9002-adaf132661a5', 'd90a72ce-bf2c-5e0d-9fb9-836159aacf31', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 'b1e604b8-5fd5-5761-9da1-0bbc4ec6bf24', 'Д-2026-1', '2026-08-28', 720000, '2026-09-01', '2030-06-30'),
+                ('41f5de64-2ca2-5745-a9d9-93f1c452b5f8', '75d05f7d-826b-535c-9bd4-435f5fa5ea34', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 'b1e604b8-5fd5-5761-9da1-0bbc4ec6bf24', 'Д-2026-3', '2026-08-28', 680000, '2026-09-01', '2030-06-30'),
+                ('572b135e-e0be-55cf-b582-ba73641cb85a', 'ba0d71a3-a425-5591-a6dc-9f71dc8ba662', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 'b1e604b8-5fd5-5761-9da1-0bbc4ec6bf24', 'Д-2026-5', '2026-08-28', 560000, '2026-09-01', '2030-06-30'),
+                ('2fee3f0e-efa0-5d61-a804-4e8b78903dab', '0db94dbf-efbd-5081-8db3-764d64e02639', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', '07a31900-6c22-5113-aa6e-7c1ca42f220e', 'Д-2025-7', '2025-08-28', 640000, '2025-09-01', '2029-06-30'),
+                ('33b4a898-f608-5e1d-ba58-568f73cca102', '0b0d94f3-bd8d-5b72-9810-b814f1f42ac3', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 'b1e604b8-5fd5-5761-9da1-0bbc4ec6bf24', 'Д-2026-2', '2026-08-28', 720000, '2026-09-01', '2030-06-30'),
+                ('58ace847-b965-5f22-ae85-334405f5087f', 'afcc26b6-a0eb-5f4a-861e-cbf723c8c93b', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', 'b1e604b8-5fd5-5761-9da1-0bbc4ec6bf24', 'Д-2026-4', '2026-08-28', 680000, '2026-09-01', '2030-06-30'),
+                ('75a7078a-6f32-5015-b936-5f22f0539b4e', 'b029cf81-393c-59ac-8e77-6c6867d2f46d', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 'b1e604b8-5fd5-5761-9da1-0bbc4ec6bf24', 'Д-2026-6', '2026-08-28', 560000, '2026-09-01', '2030-06-30'),
+                ('5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', 'be588426-0776-5543-a593-ae366d9db5c7', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', '07a31900-6c22-5113-aa6e-7c1ca42f220e', 'Д-2025-8', '2025-08-28', 640000, '2025-09-01', '2029-06-30');
+
+            INSERT INTO public.payment
+            (payment_id, contract_id, payment_date, amount, payment_status, payment_method, periodicity)
+            VALUES
+                ('c340862e-524a-5133-9e73-66e79c49c82d', 'a343c3df-083c-592e-9002-adaf132661a5', '2026-09-05', 15000, 'PAID', 'CARD', 'MONTHLY'),
+                ('febe1db1-8672-5e01-95f4-8e3d3143b9d8', 'a343c3df-083c-592e-9002-adaf132661a5', '2026-10-05', 15000, 'PAID', 'CARD', 'MONTHLY'),
+                ('6966185c-5291-5181-bc99-77049472a2c6', 'a343c3df-083c-592e-9002-adaf132661a5', '2026-11-05', 15000, 'PENDING', 'CARD', 'MONTHLY'),
+                ('9479a54f-da33-57b9-b3fa-a24fed4f7b7d', '41f5de64-2ca2-5745-a9d9-93f1c452b5f8', '2026-09-02', 85000, 'PAID', 'BANK_TRANSFER', 'SEMESTER'),
+                ('138038aa-1ca1-5589-a7e9-c9123fc9e9ff', '41f5de64-2ca2-5745-a9d9-93f1c452b5f8', '2027-02-02', 85000, 'PENDING', 'BANK_TRANSFER', 'SEMESTER'),
+                ('c0cc693a-1b3c-5e82-87f4-388d41d520c3', '572b135e-e0be-55cf-b582-ba73641cb85a', '2026-09-03', 140000, 'CANCELLED', 'CARD', 'YEARLY'),
+                ('0bbb9562-0356-5ac0-a408-ab3557376d1f', '572b135e-e0be-55cf-b582-ba73641cb85a', '2026-09-05', 140000, 'PAID', 'CASH', 'YEARLY'),
+                ('c9aea30f-85b4-5590-a928-f6dbc2229008', '2fee3f0e-efa0-5d61-a804-4e8b78903dab', '2025-09-01', 160000, 'PAID', 'BANK_TRANSFER', 'YEARLY'),
+                ('c35a7fd0-a3c9-5f36-9665-4fc06bb194e8', '2fee3f0e-efa0-5d61-a804-4e8b78903dab', '2026-09-01', 160000, 'PAID', 'BANK_TRANSFER', 'YEARLY'),
+                ('02d43283-6656-588a-96c6-8dbc8a296b72', '33b4a898-f608-5e1d-ba58-568f73cca102', '2026-09-05', 15000, 'PAID', 'CARD', 'MONTHLY'),
+                ('80502f65-9c18-59e0-9765-6f073d97c729', '33b4a898-f608-5e1d-ba58-568f73cca102', '2026-10-05', 15000, 'PAID', 'CARD', 'MONTHLY'),
+                ('8513cee7-d2aa-5ad7-a3e4-978f22afebf2', '33b4a898-f608-5e1d-ba58-568f73cca102', '2026-11-05', 15000, 'PAID', 'CARD', 'MONTHLY'),
+                ('71dec470-d020-5c0c-9e72-0a980313fb2e', '33b4a898-f608-5e1d-ba58-568f73cca102', '2026-12-05', 15000, 'PENDING', 'CARD', 'MONTHLY'),
+                ('609685db-cbac-5a13-bdbd-7343edd90f9b', '58ace847-b965-5f22-ae85-334405f5087f', '2026-09-03', 40000, 'PAID', 'BANK_TRANSFER', 'SEMESTER'),
+                ('16bbeac6-5a91-57df-b4a3-9f730a8285cf', '58ace847-b965-5f22-ae85-334405f5087f', '2026-09-15', 45000, 'PENDING', 'BANK_TRANSFER', 'SEMESTER'),
+                ('a72dde81-b0b9-55bd-b47f-faac105451d2', '75a7078a-6f32-5015-b936-5f22f0539b4e', '2026-09-03', 70000, 'PAID', 'BANK_TRANSFER', 'SEMESTER'),
+                ('dea228f2-5c93-5f26-8d86-49fa47081e0b', '75a7078a-6f32-5015-b936-5f22f0539b4e', '2027-02-03', 70000, 'PENDING', 'BANK_TRANSFER', 'SEMESTER'),
+                ('e15de5d3-1898-5f6d-8dd1-1d5dd208fad4', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2025-09-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('b72faf7c-d382-5086-8630-5d022c5ae0aa', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2025-10-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('fadd65ef-15e9-5e1e-b30b-f5f91d3fec47', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2025-11-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('e3d3a359-d5c0-5d99-89b2-0309905c532b', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2025-12-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('44090827-cc16-5d20-89af-df184b3e6f88', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-01-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('8baf4730-5567-5bb7-94de-b89c5e360c34', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-02-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('8d685d88-0f59-5ec2-987b-97bde9b8c7cf', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-03-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('224a45cf-a0c9-5af6-9422-4ef5a057d0c3', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-04-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('7358d9ba-f8bb-5bf1-aef8-77b1ea364e82', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-05-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('ce2eb834-d9cc-591f-af79-e848cce40f7a', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-06-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('a0bc3dd3-a8d2-5bf9-9262-33509a06ae95', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-09-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('7c1ae3ec-0328-55fc-b866-1c9d4c1eb81d', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-10-05', 16000, 'PAID', 'CARD', 'MONTHLY'),
+                ('1d569068-4e0c-5a80-8061-2734bf9dd5ea', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-11-05', 16000, 'PENDING', 'CARD', 'MONTHLY'),
+                ('ddddf6ed-f164-520d-9b19-baef493af1e3', '5a143a3f-bb54-5b82-93f4-cbbd9d74eed9', '2026-12-05', 16000, 'PENDING', 'CARD', 'MONTHLY');
+            ]]></sql>
+    </changeSet>
+</databaseChangeLog>
