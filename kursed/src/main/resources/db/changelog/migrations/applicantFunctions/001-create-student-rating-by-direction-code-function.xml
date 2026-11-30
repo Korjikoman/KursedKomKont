@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="001-create-student-rating-by-direction-code-function" author="kursed" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            CREATE OR REPLACE FUNCTION public.student_rating_by_direction(
+                p_direction_code text
+            )
+            RETURNS TABLE(
+                full_name varchar,
+                snils varchar,
+                priority integer,
+                total_score bigint
+            )
+            LANGUAGE plpgsql
+            STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    WITH choices AS (
+                        SELECT DISTINCT ON (application.applicant_id)
+                            application.applicant_id,
+                            application_educational_program_priority.priority,
+                            EXTRACT(YEAR FROM admission_campaign.start_date)::integer AS exam_year
+                        FROM student
+                                 JOIN application USING (applicant_id)
+                                 JOIN admission_campaign USING (admission_campaign_id)
+                                 JOIN application_educational_program_priority USING (application_id)
+                                 JOIN educational_program USING (educational_program_id)
+                        WHERE educational_program.direction_code = p_direction_code
+                          AND application.application_status <> 'CANCELLED'
+                        ORDER BY application.applicant_id,
+                                 application.submission_date DESC,
+                                 application.application_id DESC,
+                                 application_educational_program_priority.priority
+                    ),
+                         best_scores AS (
+                             SELECT
+                                 choices.applicant_id,
+                                 MAX(exam_result.score) AS score
+                             FROM choices
+                                      JOIN exam_result
+                                           ON exam_result.applicant_id = choices.applicant_id
+                                               AND exam_result.exam_year = choices.exam_year
+                             GROUP BY choices.applicant_id, exam_result.exam_type
+                         ),
+                         persons AS (
+                             SELECT DISTINCT ON (personal_data.applicant_id)
+                                 personal_data.applicant_id,
+                                 passport.full_name,
+                                 personal_data.snils
+                             FROM personal_data
+                                      LEFT JOIN passport USING (personal_data_id)
+                             ORDER BY personal_data.applicant_id,
+                                      (passport.full_name IS NOT NULL) DESC,
+                                      passport.issue_date DESC NULLS LAST,
+                                      passport.passport_id DESC NULLS LAST,
+                                      personal_data.personal_data_id DESC
+                         )
+                    SELECT
+                        persons.full_name,
+                        persons.snils,
+                        choices.priority,
+                        SUM(best_scores.score) AS total_score
+                    FROM choices
+                             JOIN best_scores USING (applicant_id)
+                             LEFT JOIN persons USING (applicant_id)
+                    GROUP BY choices.applicant_id,
+                             persons.full_name,
+                             persons.snils,
+                             choices.priority
+                    HAVING SUM(best_scores.score) IS NOT NULL
+                    ORDER BY SUM(best_scores.score) DESC,
+                             choices.priority,
+                             choices.applicant_id;
+            END;
+            $$;
+
+    ]]></sql>
+    </changeSet>
+</databaseChangeLog>

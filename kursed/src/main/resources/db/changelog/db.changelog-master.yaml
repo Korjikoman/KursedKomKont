@@ -1,7 +1,4 @@
 databaseChangeLog:
-  - include:
-      file: migrations/001-create-tables.xml
-      relativeToChangelogFile: true
-  - include:
-      file: migrations/002-insert-data-files.xml
+  - includeAll:
+      path: migrations/
       relativeToChangelogFile: true
