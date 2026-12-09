@@ -3,53 +3,70 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Приёмная комиссия и учёт студентов</title>
+  <meta name="theme-color" content="#f6f3eb">
+  <title>Кампус — учиться и поступать проще</title>
   <link rel="stylesheet" href="style.css">
+  <script src="app.js" defer></script>
 </head>
 <body>
-  <!-- Экран входа -->
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
   <section id="login-screen" class="login-screen">
-    <form id="login-form" class="card login-card" autocomplete="on">
-      <h1>Вход в систему</h1>
-      <label>Роль
-        <select name="role" id="login-role">
-          <option value="applicant">Абитуриент</option>
-          <option value="student">Студент</option>
-          <option value="accountant">Бухгалтер</option>
-          <option value="admissions">Приёмная комиссия</option>
-          <option value="admin">Администратор</option>
-        </select>
-      </label>
-      <label>Логин <input name="login" required autocomplete="username"></label>
-      <label>Пароль <input name="password" type="password" required autocomplete="current-password"></label>
-      <button type="submit" class="btn primary">Войти</button>
-      <p id="login-error" class="error" hidden></p>
-      <details class="settings">
-        <summary>Настройки сервера</summary>
-        <label>Адрес API
-          <input id="api-base" placeholder="http://localhost:8080">
-        </label>
-        <label>Путь авторизации
-          <input id="auth-path" placeholder="/auth/login">
-        </label>
-      </details>
-    </form>
+    <div class="welcome-art">
+      <a class="brand" href="#"><span class="brand-mark">к.</span>кампус<span class="brand-star">✳</span></a>
+      <span class="eyebrow">ТВОЯ НОВАЯ ГЛАВА</span>
+      <h1>Большие планы.<br>Лёгкий <span class="underline">старт.</span></h1>
+      <p>Поступай, учись и решай вопросы с документами.<br>Всё важное — в одном уютном месте.</p>
+      <div class="campus-art" aria-hidden="true"><span class="art-spark">✦</span><div class="book book-one"><i></i><b>● ●<br>⌣</b></div><div class="book book-two"><b>● ●<br>⌣</b></div><div class="art-pencil"></div><span class="art-loop">↝</span><span class="art-sticker">Всё получится!</span></div>
+      <div class="welcome-foot"><span>✦ Меньше бумажек. Больше возможностей.</span><span>Сделано для своих</span></div>
+    </div>
+    <div class="login-side">
+      <form id="login-form" class="login-card">
+        <span class="pill">ПРИВЕТ, ЭТО КАМПУС 👋</span>
+        <h2>Рады тебя видеть!</h2>
+        <p class="muted">Войди, чтобы открыть свой кабинет.</p>
+        <label>Логин<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" placeholder="Твой логин"></label>
+        <label>Пароль<span class="password-wrap"><input name="password" type="password" required autocomplete="current-password" placeholder="Твой пароль"><button id="password-toggle" type="button" class="password-toggle" aria-label="Показать пароль">◉</button></span></label>
+        <p id="login-error" class="notice error" role="alert" hidden></p>
+        <button id="login-submit" type="submit" class="btn primary wide">Войти в кабинет <span>↗</span></button>
+        <div class="divider"><span>или просто познакомимся</span></div>
+        <button type="button" id="demo-enter" class="btn wide">Посмотреть демо <span>✦</span></button>
+        <p class="small muted">В демо — вымышленные данные. Можно посмотреть все кабинеты.</p>
+        <button type="button" class="text-btn" data-settings>⚙ Настройки подключения</button>
+      </form>
+    </div>
   </section>
-
-  <!-- Основное приложение -->
   <div id="app" hidden>
-    <header class="topbar">
-      <strong>Учёт студентов</strong>
-      <span class="spacer"></span>
-      <span id="who" class="muted"></span>
-      <button id="logout" class="btn">Выйти</button>
-    </header>
-    <div class="layout">
-      <nav id="nav" class="nav"></nav>
-      <main id="main" class="main"></main>
+    <aside class="sidebar">
+      <a class="brand" href="#home"><span class="brand-mark">к.</span>кампус<span class="brand-star">✳</span></a>
+      <div class="workspace-label">ЛИЧНОЕ ПРОСТРАНСТВО</div>
+      <div class="role-card"><span id="role-icon" class="role-icon">✦</span><div><small>Твой кабинет</small><strong id="role-name"></strong></div></div>
+      <nav id="nav" aria-label="Разделы кабинета"></nav>
+      <div class="sidebar-bottom"><div class="tiny-mascot" aria-hidden="true">✷<span>● ●<br>⌣</span></div><strong>Всё под контролем</strong><p>Дела решаются.<br>Мечты становятся ближе.</p><button class="text-btn" data-settings>⚙ Подключение</button></div>
+    </aside>
+    <div class="app-content">
+      <header class="topbar">
+        <div class="breadcrumbs">Мой кампус <span>/</span> <strong id="current-section">Обзор</strong></div>
+        <div class="top-actions">
+          <span id="mode-badge" class="pill"></span>
+          <label id="role-switcher-wrap" hidden><span class="sr-only">Рабочий кабинет</span><select id="role-switcher"></select></label>
+          <span id="who" class="user-avatar" title="Пользователь"></span>
+          <button id="logout" class="text-btn">Выйти ↗</button>
+        </div>
+      </header>
+      <div id="demo-banner" class="demo-banner" hidden>✦ Демо-прогулка: данные вымышлены, изменения действуют до выхода из демо.</div>
+      <main id="main" tabindex="-1"></main>
+      <footer class="app-footer"><span>кампус © 2026</span><span>Большой путь начинается с маленького шага ✦</span></footer>
     </div>
   </div>
-
-  <script src="app.js"></script>
+  <dialog id="settings-dialog" class="settings-dialog">
+    <form id="settings-form">
+      <div class="section-heading"><h2>Подключение</h2><button type="button" id="close-settings" class="icon-btn" aria-label="Закрыть">×</button></div>
+      <label>Адрес API<input name="apiBase" type="url" placeholder="Автоматически"></label>
+      <p class="muted">Оставь поле пустым, чтобы использовать подключение через сервер фронтенда.</p>
+      <p id="settings-error" class="error" role="alert" hidden></p>
+      <button class="btn primary wide" type="submit">Сохранить настройки ↗</button>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
 </body>
 </html>
