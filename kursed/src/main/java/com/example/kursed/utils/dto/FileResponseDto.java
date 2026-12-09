@@ -2,16 +2,14 @@ package com.example.kursed.utils.dto;
 
 import io.swagger.v3.oas.annotations.media.Schema;
 
+@Schema(description = "Файл, который API возвращает в JSON вместе с метаданными")
 public record FileResponseDto(
-    @Schema(description = "Название файла")
+    @Schema(description = "Имя файла для отображения и сохранения")
     String filename,
-
-    @Schema(description = "Mime-тип файла")
+    @Schema(description = "MIME-тип содержимого файла")
     String contentType,
-
-    @Schema(description = "Размер файла в байтах")
+    @Schema(description = "Размер файла после декодирования в байтах")
     long size,
-
-    @Schema(description = "Содержание файла, закодированное в Base64")
+    @Schema(description = "Содержимое файла в Base64", type = "string", format = "byte")
     byte[] content
 ) {}
