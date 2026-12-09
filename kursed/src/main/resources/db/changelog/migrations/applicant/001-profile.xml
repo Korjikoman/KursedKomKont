@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="applicant-profile-functions" author="kursed" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            CREATE FUNCTION public.kk_applicant_identity(p_applicant_id uuid)
+            RETURNS TABLE (
+                personal_data_id uuid, passport_id uuid, snils varchar, series varchar,
+                passport_number varchar, issued_by varchar, issue_date date, subdivision_code varchar,
+                full_name varchar, birth_date date, address varchar, given_name varchar, surname varchar,
+                patronymic varchar, gender smallint, place_of_birth varchar
+            )
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT pd.personal_data_id, p.passport_id, pd.snils, p.series,
+                           p.passport_number, p.issued_by, p.issue_date, p.subdivision_code,
+                           p.full_name, p.birth_date, p.address,
+                           COALESCE(p.given_name, legacy.parts[1])::varchar,
+                           COALESCE(p.surname, legacy.parts[cardinality(legacy.parts)])::varchar,
+                           CASE WHEN p.given_name IS NULL AND cardinality(legacy.parts) >= 3
+                                THEN legacy.parts[2] ELSE p.patronymic END::varchar,
+                           p.gender, p.place_of_birth
+                    FROM public.personal_data pd
+                    LEFT JOIN public.passport p USING (personal_data_id)
+                    CROSS JOIN LATERAL (
+                        SELECT regexp_split_to_array(btrim(p.full_name), '[[:space:]]+') AS parts
+                    ) legacy
+                    WHERE pd.applicant_id = p_applicant_id
+                    ORDER BY p.issue_date DESC NULLS LAST, p.passport_id DESC NULLS LAST, pd.personal_data_id DESC
+                    LIMIT 1;
+            END;
+            $$;
+
+            CREATE FUNCTION public.kk_applicant_profile(p_applicant_id uuid)
+            RETURNS TABLE (
+                series varchar, passport_number varchar, issued_by varchar, issue_date date,
+                subdivision_code varchar, given_name varchar, surname varchar, patronymic varchar,
+                birth_date date, address varchar, gender smallint, place_of_birth varchar,
+                snils varchar, certificate_number varchar, rating numeric
+            )
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT i.series, i.passport_number, i.issued_by, i.issue_date, i.subdivision_code,
+                           i.given_name, i.surname, i.patronymic, i.birth_date, i.address,
+                           i.gender, i.place_of_birth, i.snils, c.certificate_number,
+                           (SELECT round(avg(e.score), 2) FROM public.exam_result e WHERE e.applicant_id = a.applicant_id)
+                    FROM public.applicant a
+                    LEFT JOIN LATERAL public.kk_applicant_identity(a.applicant_id) i ON true
+                    LEFT JOIN public.certificate c USING (applicant_id)
+                    WHERE a.applicant_id = p_applicant_id;
+            END;
+            $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

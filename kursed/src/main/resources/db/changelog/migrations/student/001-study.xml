@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="student-study-functions" author="kursed" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            CREATE FUNCTION public.kk_student_study_info(p_student_id uuid)
+            RETURNS TABLE (
+                student_id uuid, record_book_number varchar, full_name varchar, given_name varchar,
+                surname varchar, patronymic varchar, faculty_name varchar, specialty_id uuid,
+                direction_code varchar, group_name varchar, rating numeric
+            )
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT s.student_id, s.record_book_number, i.full_name, i.given_name, i.surname,
+                           i.patronymic, study.faculty_name, study.specialty_id, study.specialty_code,
+                           study.group_name,
+                           (SELECT round(avg(e.score), 2) FROM public.exam_result e WHERE e.applicant_id = s.applicant_id)
+                    FROM public.student s
+                    LEFT JOIN LATERAL public.kk_applicant_identity(s.applicant_id) i ON true
+                    LEFT JOIN LATERAL (
+                        SELECT f.faculty_name, sp.specialty_id, sp.specialty_code, sg.group_name
+                        FROM public.student_study_group ssg
+                        JOIN public.study_group sg USING (study_group_id)
+                        JOIN public.specialty sp USING (specialty_id)
+                        JOIN public.faculty f USING (faculty_id)
+                        WHERE ssg.student_id = s.student_id
+                        ORDER BY sg.admission_year DESC, sg.course DESC, sg.study_group_id DESC
+                        LIMIT 1
+                    ) study ON true
+                    WHERE s.student_id = p_student_id;
+            END;
+            $$;
+
+            CREATE FUNCTION public.kk_student_program(p_student_id uuid)
+            RETURNS TABLE (specialty_id uuid, program_name varchar, study_duration integer, study_form varchar)
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                -- При нескольких программах в специальности учитываем договор и приоритет заявления.
+                RETURN QUERY
+                    SELECT ep.specialty_id, ep.program_name, ep.study_duration, ep.study_form
+                    FROM public.kk_student_study_info(p_student_id) study
+                    CROSS JOIN public.educational_program ep
+                    LEFT JOIN LATERAL (
+                        SELECT max(c.conclusion_date) AS latest_contract
+                        FROM public.contract c
+                        WHERE c.student_id = p_student_id AND c.educational_program_id = ep.educational_program_id
+                    ) contract_info ON true
+                    LEFT JOIN LATERAL (
+                        SELECT a.submission_date, ap.priority
+                        FROM public.application a
+                        JOIN public.application_educational_program_priority ap USING (application_id)
+                        WHERE a.applicant_id = (
+                            SELECT s.applicant_id FROM public.student s WHERE s.student_id = p_student_id
+                        ) AND a.application_status <> 'CANCELLED'
+                          AND ap.educational_program_id = ep.educational_program_id
+                        ORDER BY a.submission_date DESC, a.application_id DESC, ap.priority
+                        LIMIT 1
+                    ) choice ON true
+                    WHERE ep.specialty_id = study.specialty_id OR (study.specialty_id IS NULL
+                        AND (contract_info.latest_contract IS NOT NULL OR choice.submission_date IS NOT NULL))
+                    ORDER BY contract_info.latest_contract DESC NULLS LAST, choice.submission_date DESC NULLS LAST,
+                             choice.priority, ep.educational_program_id
+                    LIMIT 1;
+            END;
+            $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

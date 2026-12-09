@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="accountant-report-functions" author="kursed" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            CREATE FUNCTION public.kk_student_payment_contract(p_student_id uuid, p_direction_code text)
+            RETURNS TABLE (given_name varchar, surname varchar, patronymic varchar,
+                           direction_code varchar, duration_days integer, total_cost numeric)
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT i.given_name, i.surname, i.patronymic, ep.direction_code, c.end_date - c.start_date, c.amount
+                    FROM public.contract c
+                    JOIN public.educational_program ep USING (educational_program_id)
+                    JOIN public.student s ON s.student_id = c.student_id
+                    LEFT JOIN LATERAL public.kk_applicant_identity(s.applicant_id) i ON true
+                    WHERE c.student_id = p_student_id
+                      AND (p_direction_code IS NULL OR ep.direction_code = p_direction_code)
+                    ORDER BY c.conclusion_date DESC, c.contract_id DESC
+                    LIMIT 1;
+            END;
+            $$;
+
+            CREATE FUNCTION public.kk_student_list(p_specialty text)
+            RETURNS TABLE (
+                student_id uuid, given_name varchar, surname varchar, patronymic varchar,
+                rating numeric, direction_code varchar, group_name varchar, total_score bigint, paid_this_year numeric
+            )
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT info.student_id, info.given_name, info.surname, info.patronymic,
+                           info.rating, info.direction_code, info.group_name,
+                           COALESCE(exams.total_score, 0), COALESCE(payments.paid_total, 0)
+                    FROM public.student s
+                    CROSS JOIN LATERAL public.kk_student_study_info(s.student_id) info
+                    LEFT JOIN LATERAL (
+                        SELECT sum(e.score) AS total_score FROM public.exam_result e WHERE e.applicant_id = s.applicant_id
+                    ) exams ON true
+                    LEFT JOIN LATERAL (
+                        SELECT sum(p.amount) AS paid_total
+                        FROM public.contract c
+                        JOIN public.payment p USING (contract_id)
+                        WHERE c.student_id = s.student_id AND p.payment_status = 'PAID'
+                          AND p.payment_date BETWEEN date_trunc('year', CURRENT_DATE::timestamp)::date AND CURRENT_DATE
+                    ) payments ON true
+                    WHERE p_specialty IS NULL OR info.specialty_id::text = p_specialty OR info.direction_code = p_specialty
+                    ORDER BY info.surname NULLS LAST, info.given_name NULLS LAST, info.student_id;
+            END;
+            $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

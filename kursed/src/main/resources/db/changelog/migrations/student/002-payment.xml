@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="student-payment-functions" author="kursed" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            CREATE FUNCTION public.kk_payment_contracts(p_student_ids uuid[])
+            RETURNS TABLE (contract_id uuid, student_id uuid, total_cost numeric, start_date date, as_of date)
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT c.contract_id, c.student_id, c.amount, c.start_date, CURRENT_DATE
+                    FROM public.contract c
+                    WHERE c.student_id = ANY(p_student_ids) AND c.conclusion_date <= CURRENT_DATE;
+            END;
+            $$;
+
+            CREATE FUNCTION public.kk_payment_receipts(p_contract_ids uuid[])
+            RETURNS TABLE (contract_id uuid, paid_amount numeric)
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT p.contract_id, sum(p.amount)
+                    FROM public.payment p
+                    WHERE p.contract_id = ANY(p_contract_ids) AND p.payment_status = 'PAID' AND p.payment_date <= CURRENT_DATE
+                    GROUP BY p.contract_id;
+            END;
+            $$;
+
+            CREATE FUNCTION public.kk_installment_dates(p_start date, p_end date, p_periodicity public.payment_periodicity)
+            RETURNS TABLE (due_on date, next_due_on date)
+            LANGUAGE plpgsql IMMUTABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    WITH dates AS (
+                        SELECT CASE WHEN p_periodicity = 'YEARLY'
+                                    THEN (p_start + make_interval(years => ((m.month_no - 1) / 12)::int))::date
+                                    ELSE greatest(p_start, m.month_start::date) END AS due_date
+                        FROM generate_series(date_trunc('month', p_start::timestamp),
+                                             date_trunc('month', p_end::timestamp),
+                                             interval '1 month') WITH ORDINALITY AS m(month_start, month_no)
+                        WHERE p_end >= p_start AND (
+                            p_periodicity = 'MONTHLY' OR
+                            (p_periodicity = 'SEMESTER' AND (m.month_no = 1 OR extract(month FROM m.month_start) IN (2, 9))) OR
+                            (p_periodicity = 'YEARLY' AND (m.month_no - 1) % 12 = 0)
+                        )
+                    )
+                    SELECT d.due_date, lead(d.due_date, 1, p_end + 1) OVER (ORDER BY d.due_date)
+                    FROM dates d
+                    WHERE d.due_date <= p_end;
+            END;
+            $$;
+
+            CREATE FUNCTION public.kk_payment_schedule(p_contract_ids uuid[])
+            RETURNS TABLE (contract_id uuid, due_on date, recorded_amount numeric)
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT c.contract_id, dates.due_on, sum(p.amount)
+                    FROM public.contract c
+                    CROSS JOIN LATERAL (
+                        SELECT planned.periodicity FROM public.payment planned
+                        WHERE planned.contract_id = c.contract_id
+                          AND (planned.payment_status = 'PENDING'
+                               OR (planned.payment_status = 'PAID' AND planned.payment_date <= CURRENT_DATE))
+                        ORDER BY planned.payment_date DESC, planned.payment_id DESC
+                        LIMIT 1
+                    ) plan
+                    CROSS JOIN LATERAL public.kk_installment_dates(c.start_date, c.end_date, plan.periodicity) dates
+                    LEFT JOIN public.payment p ON p.contract_id = c.contract_id AND p.periodicity = plan.periodicity
+                        AND p.payment_date >= dates.due_on AND p.payment_date < dates.next_due_on
+                        AND p.amount > 0
+                        AND (p.payment_status = 'PENDING' OR (p.payment_status = 'PAID' AND p.payment_date <= CURRENT_DATE))
+                    WHERE c.contract_id = ANY(p_contract_ids)
+                    GROUP BY c.contract_id, dates.due_on
+                    ORDER BY c.contract_id, dates.due_on;
+            END;
+            $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

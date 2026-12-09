@@ -1,0 +1,107 @@
+package com.example.kursed.payment.service.impl;
+
+import com.example.kursed.payment.dto.Balance;
+import com.example.kursed.payment.dto.Contract;
+import com.example.kursed.payment.dto.Installment;
+import com.example.kursed.payment.dto.Receipt;
+import com.example.kursed.payment.repository.PaymentRepository;
+import com.example.kursed.payment.service.PaymentService;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.YearMonth;
+import java.util.Comparator;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class PaymentServiceImpl implements PaymentService {
+    private static final int MONEY_SCALE = 2;
+    private static final int INSTALLMENT_DIVISION_SCALE = 12;
+
+    private final PaymentRepository payments;
+
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public Map<UUID, Balance> getBalances(List<UUID> studentIds) {
+        if (studentIds.isEmpty()) {
+            return Map.of();
+        }
+        List<Contract> contracts = payments.findContracts(studentIds);
+        if (contracts.isEmpty()) {
+            return Map.of();
+        }
+        List<UUID> contractIds = contracts.stream().map(Contract::contractId).toList();
+        Map<UUID, BigDecimal> receipts = payments.findReceipts(contractIds).stream()
+            .collect(Collectors.toMap(Receipt::contractId, Receipt::paidAmount));
+        Map<UUID, List<Installment>> schedules = payments.findSchedule(contractIds).stream()
+            .collect(Collectors.groupingBy(Installment::contractId));
+
+        Map<UUID, Balance> balances = new HashMap<>();
+        for (Contract contract : contracts) {
+            Balance balance = calculate(contract, receipts.getOrDefault(contract.contractId(), BigDecimal.ZERO),
+                schedules.getOrDefault(contract.contractId(), List.of()));
+            balances.merge(contract.studentId(), balance, this::combine);
+        }
+        return balances;
+    }
+
+    private Balance calculate(Contract contract, BigDecimal paid, List<Installment> schedule) {
+        BigDecimal remaining = contract.totalCost().subtract(paid).max(BigDecimal.ZERO);
+        if (schedule.isEmpty()) {
+            BigDecimal debt = remaining.signum() == 0 || contract.startDate().isAfter(contract.asOf())
+                ? BigDecimal.ZERO : null;
+            return new Balance(paid, remaining, null, debt);
+        }
+        BigDecimal installment = typicalInstallment(schedule, contract.totalCost());
+        BigDecimal due = BigDecimal.ZERO;
+        YearMonth lastPaid = null;
+
+        // Начисляем только наступившие платежи, а последний период закрывает остаток договора.
+        for (int index = 0; index < schedule.size(); index++) {
+            Installment period = schedule.get(index);
+            if (period.dueDate().isAfter(contract.asOf())) {
+                break;
+            }
+            due = index == schedule.size() - 1
+                ? contract.totalCost()
+                : installment.multiply(BigDecimal.valueOf(index + 1))
+                    .setScale(MONEY_SCALE, RoundingMode.HALF_UP).min(contract.totalCost());
+            if (due.compareTo(paid) <= 0) {
+                lastPaid = YearMonth.from(period.dueDate());
+            }
+        }
+        return new Balance(paid, remaining, lastPaid, due.subtract(paid).max(BigDecimal.ZERO));
+    }
+
+    private BigDecimal typicalInstallment(List<Installment> schedule, BigDecimal total) {
+        // При одинаковой частоте берём большую типичную сумму, как MODE в исходном SQL.
+        return schedule.stream().map(Installment::recordedAmount).filter(Objects::nonNull)
+            .map(BigDecimal::stripTrailingZeros)
+            .collect(Collectors.groupingBy(Function.identity(), Collectors.counting()))
+            .entrySet().stream()
+            .max(Comparator.<Map.Entry<BigDecimal, Long>>comparingLong(Map.Entry::getValue)
+                .thenComparing(Map.Entry::getKey))
+            .map(Map.Entry::getKey)
+            .orElseGet(() -> total.divide(BigDecimal.valueOf(schedule.size()), INSTALLMENT_DIVISION_SCALE, RoundingMode.HALF_UP));
+    }
+
+    private Balance combine(Balance first, Balance second) {
+        YearMonth latest = first.lastPaidMonth();
+        if (latest == null || (second.lastPaidMonth() != null && second.lastPaidMonth().isAfter(latest))) {
+            latest = second.lastPaidMonth();
+        }
+        BigDecimal debt = first.debt() == null || second.debt() == null ? null : first.debt().add(second.debt());
+        return new Balance(first.paid().add(second.paid()), first.remaining().add(second.remaining()), latest, debt);
+    }
+}
