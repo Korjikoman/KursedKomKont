@@ -11,8 +11,6 @@ public record PortalCreate(
     UUID applicantId,
     @Schema(description = "Имя пользователя для входа")
     String login,
-    @Schema(description = "Начальный пароль для входа в портал", accessMode = Schema.AccessMode.WRITE_ONLY)
-    String password,
-    @Schema(description = "Роль портала для абитуриента или студента")
-    Role role
+    @Schema(description = "Пароль для входа в портал", accessMode = Schema.AccessMode.WRITE_ONLY)
+    String password
 ) {}
