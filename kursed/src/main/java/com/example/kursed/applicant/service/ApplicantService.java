@@ -10,5 +10,5 @@ public interface ApplicantService {
     ApplicantRatingDto getApplicantsRating(String professionCode);
 
     /** Проверяет доступ к анкете и дополняет её прикреплёнными документами. */
-    ApplicantProfileInfoDto getProfile(UUID applicantId);
+    ApplicantProfileInfoDto getProfile();
 }
