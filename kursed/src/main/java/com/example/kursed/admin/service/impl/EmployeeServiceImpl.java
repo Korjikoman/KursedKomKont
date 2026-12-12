@@ -1,5 +1,6 @@
 package com.example.kursed.admin.service.impl;
 
+import com.example.kursed.accountant.dto.UserData;
 import com.example.kursed.admin.dto.Change;
 import com.example.kursed.admin.dto.Create;
 import com.example.kursed.admin.dto.Employee;
@@ -27,6 +28,7 @@ import java.util.UUID;
 @RequiredArgsConstructor
 public class EmployeeServiceImpl implements EmployeeService {
     private static final String EMPLOYEE_NOT_FOUND = "Сотрудник не найден";
+    private static final String EMPLOYEE_SELECTOR_REQUIRED = "Укажите UUID или логин сотрудника";
     private static final String ROLE_OR_PERMISSION_REQUIRED = "Укажите role, permission или полный список roles";
     private static final String PORTAL_ACCOUNT_DETAILS_REQUIRED = "Укажите applicantId и роль APPLICANT или STUDENT";
     private static final String PORTAL_APPLICANT_NOT_FOUND = "Абитуриент или зачисленный студент не найден";
@@ -38,29 +40,43 @@ public class EmployeeServiceImpl implements EmployeeService {
     private static final String STUDENT_ACCOUNT_EXISTS = "У студента уже есть аккаунт, связанный через student.account_id";
     private static final int SINGLE_ROLE_COUNT = 1;
 
-    private final EmployeeRepository employees;
+    private final EmployeeRepository employeesRepository;
     private final PasswordEncoder passwords;
 
     @Override
     @Transactional
     public Employee create(Create request) {
-        List<AssignedRole> roles = requestedRoles(request.role(), request.permission(), request.roles());
-        return employees.insert(AccountCredentials.login(request.login()),
+        List<AssignedRole> roles = requestedRoles(request.roles(), request.permission());
+        return employeesRepository.insert(AccountCredentials.login(request.login()),
             passwords.encode(AccountCredentials.password(request.password())), roles);
     }
 
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public Employee get(UUID employeeId) {
-        return employees.find(employeeId).orElseThrow(() -> Input.missing(EMPLOYEE_NOT_FOUND));
+    public Employee get(UserData userData) {
+        if (userData == null) {
+            throw Input.invalid(EMPLOYEE_SELECTOR_REQUIRED);
+        }
+        return employeesRepository.find(userData).orElseThrow(() -> Input.missing(EMPLOYEE_NOT_FOUND));
     }
 
     @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public List<Employee> getAll(UserData userData) {
+        return employeesRepository.findAll(userData);
+    }
+
+
+    @Override
     @Transactional
-    public Employee changeRole(UUID employeeId, Change request) {
-        Employee employee = employees.lock(employeeId).orElseThrow(() -> Input.missing(EMPLOYEE_NOT_FOUND));
+    public Employee changeRole(Change request) {
+        UUID employeeId = get(request.userData()).employeeId();
+        Employee employee = employeesRepository.lock(employeeId).orElseThrow(() -> Input.missing(EMPLOYEE_NOT_FOUND));
         if (request.roles() != null) {
-            return employees.changeRoles(employeeId, requestedRoles(request.role(), request.permission(), request.roles()));
+            if (request.role() != null || request.permission() != null) {
+                throw Input.invalid(MIXED_ROLE_INPUT);
+            }
+            return employeesRepository.changeRoles(employeeId, requestedRoles(request.roles(), null));
         }
         if (request.role() == null && request.permission() == null) {
             throw Input.invalid(ROLE_OR_PERMISSION_REQUIRED);
@@ -69,39 +85,38 @@ public class EmployeeServiceImpl implements EmployeeService {
             throw Input.invalid(AMBIGUOUS_ROLES);
         }
         AssignedRole current = employee.roles().getFirst();
-        return employees.changeRoles(employeeId, requestedRoles(
+        AssignedRole replacement = new AssignedRole(
             request.role() == null ? current.role() : request.role(),
-            request.permission() == null ? current.permission() : request.permission(), null));
+            request.permission() == null ? current.permission() : request.permission());
+        return employeesRepository.changeRoles(employeeId, requestedRoles(List.of(replacement), null));
     }
 
     @Override
     @Transactional
     public PortalAccount createPortalAccount(PortalCreate request) {
+
         if (request.applicantId() == null || (request.role() != Role.APPLICANT && request.role() != Role.STUDENT)) {
             throw Input.invalid(PORTAL_ACCOUNT_DETAILS_REQUIRED);
         }
         String login = AccountCredentials.login(request.login());
         String password = AccountCredentials.password(request.password());
         if (request.role() == Role.STUDENT) {
-            if (employees.hasStudentAccount(request.applicantId())) {
+            if (employeesRepository.hasStudentAccount(request.applicantId())) {
                 throw Input.conflict(STUDENT_ACCOUNT_EXISTS);
             }
             throw Input.missing(PORTAL_APPLICANT_NOT_FOUND);
         }
-        return employees.insertApplicantAccount(request.applicantId(), login, passwords.encode(password))
+        return employeesRepository.insertApplicantAccount(request.applicantId(), login, passwords.encode(password))
             .orElseThrow(() -> Input.missing(PORTAL_APPLICANT_NOT_FOUND));
     }
 
-    private List<AssignedRole> requestedRoles(Role role, Permission permission, List<AssignedRole> roles) {
-        if (roles != null && (role != null || permission != null)) {
-            throw Input.invalid(MIXED_ROLE_INPUT);
-        }
-        List<AssignedRole> selected = roles == null ? List.of(new AssignedRole(role, permission)) : roles;
-        if (selected.isEmpty()) {
+    private List<AssignedRole> requestedRoles(List<AssignedRole> roles, Permission permission) {
+        if (roles == null || roles.isEmpty()) {
             throw Input.invalid(EMPTY_ROLES);
         }
+        Permission defaultPermission = permission == null ? Permission.READ_WRITE : permission;
         Set<Role> seen = new HashSet<>();
-        return selected.stream().map(assignment -> {
+        return roles.stream().map(assignment -> {
             if (assignment == null || assignment.role() == null || !assignment.role().isEmployee()) {
                 throw Input.invalid(INVALID_EMPLOYEE_ROLE);
             }
@@ -109,7 +124,7 @@ public class EmployeeServiceImpl implements EmployeeService {
                 throw Input.invalid(DUPLICATE_ROLE);
             }
             return new AssignedRole(assignment.role(),
-                assignment.permission() == null ? Permission.READ_WRITE : assignment.permission());
+                assignment.permission() == null ? defaultPermission : assignment.permission());
         }).toList();
     }
 }

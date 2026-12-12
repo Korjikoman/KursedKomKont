@@ -1,17 +1,16 @@
 package com.example.kursed.accountant.controller.impl;
 
 import com.example.kursed.accountant.controller.AccountantController;
-import com.example.kursed.accountant.dto.Contract;
-import com.example.kursed.accountant.dto.ContractSelector;
-import com.example.kursed.accountant.dto.Debtor;
-import com.example.kursed.accountant.dto.SpecialtySelector;
-import com.example.kursed.accountant.dto.StudentRow;
+import com.example.kursed.accountant.dto.*;
+import com.example.kursed.student.dto.StudentRow;
 import com.example.kursed.accountant.service.AccountantService;
 import com.example.kursed.common.Input;
+import com.example.kursed.student.dto.StudentsDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import java.util.Objects;
 
 @RestController
 @RequiredArgsConstructor
@@ -25,12 +24,26 @@ public class AccountantControllerImpl implements AccountantController {
     }
 
     @Override
-    public List<StudentRow> getStudents(String specialityCode, SpecialtySelector body) {
-        return accountant.getStudents(Input.orElse(specialityCode, body == null ? null : body.specialityCode()));
+    public StudentsDto getStudents(SpecialtySelector specialityCode) {
+        List<StudentRow> studentsList;
+        if (Objects.isNull(specialityCode)) {
+            studentsList = accountant.getStudents(null);
+        } else {
+            studentsList = accountant.getStudents(specialityCode.specialityCode());
+        }
+        return new StudentsDto(studentsList);
     }
 
+
     @Override
-    public List<Debtor> getDebtors(String specialityCode, SpecialtySelector body) {
-        return accountant.getDebtors(Input.orElse(specialityCode, body == null ? null : body.specialityCode()));
+    public DebtorsDto getDebtors(SpecialtySelector specialityCode) {
+        List<Debtor> debtors;
+        if (Objects.isNull(specialityCode)) {
+            debtors = accountant.getDebtors(null);
+        }
+        else {
+            debtors = accountant.getDebtors(specialityCode.specialityCode());
+        }
+        return new DebtorsDto(debtors);
     }
 }

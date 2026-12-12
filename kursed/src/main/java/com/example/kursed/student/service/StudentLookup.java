@@ -3,6 +3,7 @@ package com.example.kursed.student.service;
 import com.example.kursed.common.Input;
 import com.example.kursed.security.Access;
 import com.example.kursed.student.dto.Student;
+import com.example.kursed.student.repository.CurrentStudentRepository;
 import com.example.kursed.student.repository.StudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Component;
@@ -22,6 +23,12 @@ public class StudentLookup {
     private static final String AMBIGUOUS_STUDENT_NUMBER = "Номер студенческого неоднозначен, используйте UUID";
 
     private final StudentRepository students;
+    private final CurrentStudentRepository studentAccounts;
+
+    public UUID findCurrentId() {
+        return studentAccounts.findStudentIdByAccountId(Access.currentAccount().accountId())
+            .orElseThrow(() -> Input.missing(STUDENT_NOT_FOUND));
+    }
 
     public Student resolve(String studentId, String recordBookNumber) {
         String id = Input.required(studentId, MAX_STUDENT_IDENTIFIER_LENGTH, STUDENT_ID_FIELD);

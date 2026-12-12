@@ -16,7 +16,21 @@ POSTGRES_PASSWORD=user
 docker compose up --build
 ```
 
-Далее запускаем Spring-проект. Все переменные окружения для него, которые нужно указать, находяться в aplication.yml
+Далее запусти Spring-проект. Параметры подключения к PostgreSQL перечислены в `src/main/resources/application.yml`.
+
+## Ключи JWT
+
+Для локальной проверки запусти приложение с `SPRING_PROFILES_ACTIVE=dev`. Оно создаст временную пару RSA-ключей при запуске. Чтобы токены переживали перезапуск, задай постоянную пару ключей. Вне профиля `dev` она обязательна.
+
+```bash
+mkdir -p "$HOME/.komkont"
+chmod 700 "$HOME/.komkont"
+umask 077
+openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out "$HOME/.komkont/jwt-private.pem"
+openssl pkey -in "$HOME/.komkont/jwt-private.pem" -pubout -out "$HOME/.komkont/jwt-public.pem"
+```
+
+Передай приложению пути к файлам через `KOMKONT_JWT_PRIVATE_KEY` и `KOMKONT_JWT_PUBLIC_KEY`. Оставь закрытый ключ вне репозитория. При запуске через IntelliJ IDEA укажи эти переменные в конфигурации запуска. Для создания первого администратора можно также передать `KOMKONT_ADMIN_LOGIN` и `KOMKONT_ADMIN_PASSWORD`.
 
 ## Остановка
 

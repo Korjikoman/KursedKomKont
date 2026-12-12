@@ -22,14 +22,14 @@ public interface EmployeeController {
     @ResponseStatus(HttpStatus.CREATED)
     Employee create(@RequestBody Create request);
 
-    @Operation(summary = "Получить карточку юзера")
+    @Operation(summary = "Получить данные о сотруднике")
     @GetMapping("/employees/get")
-    Employee get(@RequestBody UserData userId);
+    Employee get(@RequestBody UserData userData);
 
-    @Operation(summary = "Изменить роль или права юзера")
-    @PatchMapping(path = {"/employees/change/{userId}"},
+    @Operation(summary = "Изменить роль юзера")
+    @PatchMapping(path = {"/employees/change/"},
         consumes = MediaType.APPLICATION_JSON_VALUE)
-    Employee changeRole(@PathVariable UUID userId, @RequestBody Change request);
+    Employee changeRole(@RequestBody Change request);
 
     @Operation(summary = "Создать учётную запись абитуриента или студента")
     @PostMapping(path = "/portalAccount/create", consumes = MediaType.APPLICATION_JSON_VALUE)

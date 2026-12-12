@@ -2,7 +2,7 @@ package com.example.kursed.accountant.service.impl;
 
 import com.example.kursed.accountant.dto.Contract;
 import com.example.kursed.accountant.dto.Debtor;
-import com.example.kursed.accountant.dto.StudentRow;
+import com.example.kursed.student.dto.StudentRow;
 import com.example.kursed.accountant.repository.AccountantRepository;
 import com.example.kursed.accountant.service.AccountantService;
 import com.example.kursed.common.Input;
@@ -62,6 +62,11 @@ public class AccountantServiceImpl implements AccountantService {
         }
         debtors.sort(Comparator.comparing(Debtor::debt).reversed());
         return debtors;
+    }
+
+    @Override
+    public List<Debtor> getDebtors() {
+        return getDebtors(null);
     }
 
     private String normalizeSpecialty(String raw) {

@@ -1,5 +1,6 @@
 package com.example.kursed.admin.controller.impl;
 
+import com.example.kursed.accountant.dto.UserData;
 import com.example.kursed.admin.controller.EmployeeController;
 import com.example.kursed.admin.dto.Change;
 import com.example.kursed.admin.dto.Create;
@@ -9,8 +10,6 @@ import com.example.kursed.admin.dto.PortalCreate;
 import com.example.kursed.admin.service.EmployeeService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.web.bind.annotation.RestController;
-
-import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
@@ -23,18 +22,13 @@ public class EmployeeControllerImpl implements EmployeeController {
     }
 
     @Override
-    public Employee get(UUID employeeId) {
-        return employees.get(employeeId);
+    public Employee get(UserData userData) {
+        return employees.get(userData);
     }
 
     @Override
-    public Employee getRole(UUID employeeId) {
-        return employees.get(employeeId);
-    }
-
-    @Override
-    public Employee changeRole(UUID employeeId, Change request) {
-        return employees.changeRole(employeeId, request);
+    public Employee changeRole(Change request) {
+        return employees.changeRole(request);
     }
 
     @Override

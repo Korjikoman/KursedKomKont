@@ -10,6 +10,6 @@ public record MessageResponse(
     int responseCode,
     @Schema(description = "Сообщение о результате сохранения")
     String response,
-    @Schema(description = "UUID анкеты абитуриента или профиля студента")
+    @Schema(description = "ID абитуриента")
     UUID applicantId
 ) {}

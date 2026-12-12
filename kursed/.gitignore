@@ -33,3 +33,8 @@ build/
 
 ### VS Code ###
 .vscode/
+.idea/
+.mvn/
+POSTMAN.md
+*.docx
+*.pdf

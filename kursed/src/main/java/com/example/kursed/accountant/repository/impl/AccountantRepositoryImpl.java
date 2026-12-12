@@ -1,7 +1,7 @@
 package com.example.kursed.accountant.repository.impl;
 
 import com.example.kursed.accountant.dto.Contract;
-import com.example.kursed.accountant.dto.StudentRow;
+import com.example.kursed.student.dto.StudentRow;
 import com.example.kursed.accountant.repository.AccountantRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;

@@ -9,8 +9,13 @@ import java.util.UUID;
 public record PortalCreate(
     @Schema(description = "UUID анкеты абитуриента или профиля студента")
     UUID applicantId,
+
     @Schema(description = "Имя пользователя для входа")
     String login,
+
     @Schema(description = "Пароль для входа в портал", accessMode = Schema.AccessMode.WRITE_ONLY)
-    String password
+    String password,
+
+    @Schema(description = "Роль юзера")
+    Role role
 ) {}

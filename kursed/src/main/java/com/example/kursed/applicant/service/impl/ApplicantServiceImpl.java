@@ -37,8 +37,11 @@ public class ApplicantServiceImpl implements ApplicantService {
 
     @Override
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public ApplicantProfileInfoDto getProfile(UUID applicantId) {
-        Access.requireOwnerOrEmployee(applicantId);
+    public ApplicantProfileInfoDto getProfile() {
+        UUID applicantId = Access.currentAccount().applicantId();
+        if (applicantId == null) {
+            throw Input.missing(APPLICANT_NOT_FOUND);
+        }
         ApplicantProfileInfoDto profile = applicants.findProfile(applicantId)
             .orElseThrow(() -> Input.missing(APPLICANT_NOT_FOUND));
         return profile.withFiles(applicants.findFiles(applicantId));
