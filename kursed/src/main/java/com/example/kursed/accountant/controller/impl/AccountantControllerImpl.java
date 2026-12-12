@@ -46,4 +46,9 @@ public class AccountantControllerImpl implements AccountantController {
         }
         return new DebtorsDto(debtors);
     }
+
+    @Override
+    public IncomeFinanceDto getIncomeByPeriod(PeriodDto period) {
+        return null;
+    }
 }
