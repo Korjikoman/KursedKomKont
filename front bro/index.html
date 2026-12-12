@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Приёмная комиссия и учёт студентов</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <!-- Экран входа -->
+  <section id="login-screen" class="login-screen">
+    <form id="login-form" class="card login-card" autocomplete="on">
+      <h1>Вход в систему</h1>
+      <label>Роль
+        <select name="role" id="login-role">
+          <option value="applicant">Абитуриент</option>
+          <option value="student">Студент</option>
+          <option value="accountant">Бухгалтер</option>
+          <option value="admissions">Приёмная комиссия</option>
+          <option value="admin">Администратор</option>
+        </select>
+      </label>
+      <label>Логин <input name="login" required autocomplete="username"></label>
+      <label>Пароль <input name="password" type="password" required autocomplete="current-password"></label>
+      <button type="submit" class="btn primary">Войти</button>
+      <p id="login-error" class="error" hidden></p>
+      <details class="settings">
+        <summary>Настройки сервера</summary>
+        <label>Адрес API
+          <input id="api-base" placeholder="http://localhost:8080">
+        </label>
+        <label>Путь авторизации
+          <input id="auth-path" placeholder="/auth/login">
+        </label>
+      </details>
+    </form>
+  </section>
+
+  <!-- Основное приложение -->
+  <div id="app" hidden>
+    <header class="topbar">
+      <strong>Учёт студентов</strong>
+      <span class="spacer"></span>
+      <span id="who" class="muted"></span>
+      <button id="logout" class="btn">Выйти</button>
+    </header>
+    <div class="layout">
+      <nav id="nav" class="nav"></nav>
+      <main id="main" class="main"></main>
+    </div>
+  </div>
+
+  <script src="app.js"></script>
+</body>
+</html>
