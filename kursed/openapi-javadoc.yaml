@@ -1,0 +1,1133 @@
+openapi: 3.1.0
+info:
+  title: КомКонт API
+  version: '1.0'
+servers:
+- url: http://localhost:8080
+  description: Generated server url
+security:
+- bearerAuth: []
+tags:
+- name: Приёмная комиссия
+- name: Авторизация
+- name: Администратор
+- name: Студент
+  description: Данные авторизованного студента. Сервер определяет студента по аккаунту.
+- name: Абитуриент
+- name: Бухгалтер
+paths:
+  /applicant/documents/edit/{applicantId}:
+    put:
+      tags:
+      - Приёмная комиссия
+      summary: Заменить данные и файлы
+      description: Заменить данные и файлы
+      operationId: replace
+      parameters:
+      - name: applicantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+    patch:
+      tags:
+      - Приёмная комиссия
+      summary: Обновить указанные поля или файлы абитуриента
+      description: Обновить указанные поля или файлы абитуриента
+      operationId: patch
+      parameters:
+      - name: applicantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+  /auth/refresh:
+    post:
+      tags:
+      - Авторизация
+      summary: Обновить access-токен
+      description: Обновить access-токен
+      operationId: refresh
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RefreshRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/AccessToken'
+      security: []
+  /auth/login:
+    post:
+      tags:
+      - Авторизация
+      summary: Получить access-токен и refresh-токен
+      description: Получить access-токен и refresh-токен
+      operationId: login
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/LoginTokens'
+      security: []
+  /applicant/documents/expel:
+    post:
+      tags:
+      - Приёмная комиссия
+      summary: Отчислить студента
+      description: Отчислить студента
+      operationId: expel
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentIdDto'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ExpelStudentDto'
+  /applicant/documents/changeStatus:
+    post:
+      tags:
+      - Приёмная комиссия
+      summary: Перевести абитуриента в статус студента
+      description: Перевести абитуриента в статус студента
+      operationId: move
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangeApplicantStatusDto'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentIdDto'
+  /applicant/documents/baseAdd:
+    post:
+      tags:
+      - Приёмная комиссия
+      summary: Зарегистрировать абитуриента и сохранить его документы
+      description: Зарегистрировать абитуриента и сохранить его документы
+      operationId: register
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Profile'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/RegisterResponseDto'
+  /applicant/documents/add/{applicantId}:
+    post:
+      tags:
+      - Приёмная комиссия
+      summary: Добавить аттестат абитуриента
+      description: Добавить аттестат абитуриента
+      operationId: addCertificate
+      parameters:
+      - name: applicantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ApplicantCertificateRequest'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/MessageResponse'
+  /admin/portalAccount/create:
+    post:
+      tags:
+      - Администратор
+      summary: Создать учётную запись абитуриента или студента
+      description: Создать учётную запись абитуриента или студента
+      operationId: createPortalAccount
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PortalCreate'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PortalAccount'
+  /admin/create/employee:
+    post:
+      tags:
+      - Администратор
+      summary: Создать сотрудника и назначить ему роль
+      description: Создать сотрудника и назначить ему роль
+      operationId: create
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Create'
+        required: true
+      responses:
+        '201':
+          description: Created
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Employee'
+  /admin/employees/change/:
+    patch:
+      tags:
+      - Администратор
+      summary: Изменить роль юзера
+      description: Изменить роль юзера
+      operationId: changeRole
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Change'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Employee'
+  /student/program:
+    get:
+      tags:
+      - Студент
+      summary: Получить образовательную программу студента
+      description: Получить образовательную программу студента
+      operationId: getProgram
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Program'
+  /student/info:
+    get:
+      tags:
+      - Студент
+      summary: Получить факультет, направление, группу и средний балл
+      description: Получить факультет, направление, группу и средний балл
+      operationId: getStudyInfo
+      parameters:
+      - name: studentNumber
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Study'
+  /student/documents/payment:
+    get:
+      tags:
+      - Студент
+      summary: Получить отчёт по оплате обучения
+      description: Получить отчёт по оплате обучения
+      operationId: getPaymentReport
+      parameters:
+      - name: studentNumber
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/PaymentReport'
+  /student/documents/certificate:
+    get:
+      tags:
+      - Студент
+      summary: Сформировать справку об обучении
+      description: "Сформировать справку об обучении\n <p>HTML-файл возвращается в JSON как Base64.</p>"
+      operationId: getCertificate
+      parameters:
+      - name: studentNumber
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudyCertificateResponse'
+  /auth/me:
+    get:
+      tags:
+      - Авторизация
+      summary: Получить UUID текущей учётной записи
+      description: Получить UUID текущей учётной записи
+      operationId: me
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/CurrentAccount'
+  /applicant/profile:
+    get:
+      tags:
+      - Абитуриент
+      summary: Получить профиль и прикреплённые документы абитуриента
+      description: Получить профиль и прикреплённые документы абитуриента
+      operationId: getProfile
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicantProfileInfoDto'
+  /applicant/applicants/rating:
+    get:
+      tags:
+      - Абитуриент
+      summary: посмотреть общий рейтинг студентов
+      description: "посмотреть общий  рейтинг студентов\n <p>Передайте professionCode.</p>"
+      operationId: getRatingOfApplicants
+      parameters:
+      - name: professionCode
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/ApplicantRatingDto'
+  /admin/employees/get:
+    get:
+      tags:
+      - Администратор
+      summary: Получить данные о сотруднике
+      description: Получить данные о сотруднике
+      operationId: get
+      requestBody:
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/UserData'
+        required: true
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Employee'
+  /accountant/report/debtStudents:
+    get:
+      tags:
+      - Бухгалтер
+      summary: Получить список студентов с просроченной задолженностью
+      description: "Получить список студентов с просроченной задолженностью\n <p>Фильтр specialityCode необязателен.\
+        \ Список отсортирован по сумме задолженности.</p>"
+      operationId: getDebtors
+      parameters:
+      - name: specialityCode
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SpecialtySelector'
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DebtorsDto'
+  /accountant/report/allStudentsBySpeciality:
+    get:
+      tags:
+      - Бухгалтер
+      summary: Получить список студентов
+      description: "Получить список студентов\n <p>specialityCode - код специальности. Без фильтра возвращаются\
+        \ все студенты.</p>"
+      operationId: getStudents
+      parameters:
+      - name: specialityCode
+        in: query
+        required: false
+        schema:
+          $ref: '#/components/schemas/SpecialtySelector'
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/StudentsDto'
+  /accountant/documents/payment/{studentId}:
+    get:
+      tags:
+      - Бухгалтер
+      summary: Получить реквизиты договора об оплате
+      description: "Получить реквизиты договора об оплате\n <p>В studentId передаётся UUID или номер студенческого\
+        \ билета. Без directionCode выбирается последний договор.</p>"
+      operationId: getContract
+      parameters:
+      - name: studentId
+        in: path
+        required: true
+        schema:
+          type: string
+      - name: studentNumber
+        in: query
+        required: false
+        schema:
+          type: string
+      - name: directionCode
+        in: query
+        required: false
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/Contract'
+  /applicant/documents/deleteApplicant/{applicantId}:
+    delete:
+      tags:
+      - Приёмная комиссия
+      summary: Удалить абитуриента
+      description: Удалить абитуриента
+      operationId: deleteApplicant
+      parameters:
+      - name: applicantId
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            '*/*':
+              schema:
+                $ref: '#/components/schemas/DeleteResponse'
+components:
+  schemas:
+    Profile:
+      type: object
+      description: Анкета и файлы для регистрации абитуриента или обновления его документов
+      properties:
+        passportSeries:
+          type: string
+          description: Серия паспорта с сохранением ведущих нулей
+        passportNumber:
+          type: string
+          description: Номер паспорта с сохранением ведущих нулей
+        kemVidan:
+          type: string
+          description: Наименование органа, выдавшего паспорт
+        dataVidachi:
+          type: string
+          format: date
+          description: Дата выдачи паспорта
+        codePodrazdelenia:
+          type: string
+          description: Код подразделения, выдавшего паспорт
+        name:
+          type: string
+          description: Имя абитуриента
+        surname:
+          type: string
+          description: Фамилия абитуриента
+        patronymic:
+          type: string
+          description: Отчество абитуриента, если указано
+        Gender:
+          type: integer
+          format: int32
+          description: Код пола в анкете, 1 для мужского и 2 для женского
+        placeOfBirth:
+          type: string
+          description: Место рождения по паспортным данным
+        birthDate:
+          type: string
+          format: date
+          description: Дата рождения по паспорту
+        address:
+          type: string
+          description: Адрес регистрации абитуриента
+        snilsNumber:
+          type: string
+          description: Номер СНИЛС для сохранения в анкете
+        attestatNumber:
+          type: string
+          description: Номер аттестата об образовании
+        attestatUploadDate:
+          type: string
+          format: date
+          description: Дата загрузки аттестата
+        pasportFile:
+          $ref: '#/components/schemas/Upload'
+          description: Скан паспорта, прикреплённый к анкете
+        snilsFile:
+          $ref: '#/components/schemas/Upload'
+          description: Скан СНИЛС, прикреплённый к анкете
+        attestatFile:
+          $ref: '#/components/schemas/Upload'
+          description: Скан аттестата, прикреплённый к анкете
+    Upload:
+      type: object
+      description: Файл для загрузки в анкету вместе с его метаданными
+      properties:
+        filename:
+          type: string
+          description: Имя файла для отображения и сохранения
+        contentType:
+          type: string
+          description: MIME-тип содержимого файла
+        size:
+          type: integer
+          format: int64
+          description: Размер декодированного файла в байтах, если передан клиентом
+        content:
+          type: string
+          format: byte
+          description: Содержимое файла в Base64
+    MessageResponse:
+      type: object
+      description: Подтверждение регистрации или сохранения документов абитуриента
+      properties:
+        responseCode:
+          type: integer
+          format: int32
+          description: HTTP-статус операции
+        response:
+          type: string
+          description: Сообщение о результате сохранения
+        applicantId:
+          type: string
+          format: uuid
+          description: ID абитуриента
+    RefreshRequest:
+      type: object
+      description: Данные для обновления access-токена
+      properties:
+        refreshToken:
+          type: string
+          description: Действующий refresh-токен
+          writeOnly: true
+    AccessToken:
+      type: object
+      description: Новый токен доступа
+      properties:
+        accessToken:
+          type: string
+          description: 'JWT доступа на один час для заголовка Authorization: Bearer'
+    LoginRequest:
+      type: object
+      description: Данные для входа в учётную запись
+      properties:
+        login:
+          type: string
+          description: Логин учётной записи
+        password:
+          type: string
+          description: Пароль учётной записи
+          writeOnly: true
+    LoginTokens:
+      type: object
+      description: Пара токенов, выданная после входа
+      properties:
+        accessToken:
+          type: string
+          description: 'JWT доступа на один час для заголовка Authorization: Bearer'
+        refreshToken:
+          type: string
+          description: Токен на 30 дней для получения нового access-токена
+    StudentIdDto:
+      type: object
+      properties:
+        studentId:
+          type: string
+    ExpelStudentDto:
+      type: object
+      properties:
+        response:
+          type: string
+        responseCode:
+          type: string
+    ChangeApplicantStatusDto:
+      type: object
+      properties:
+        applicantId:
+          type: string
+          format: uuid
+    PortalCreate:
+      type: object
+      description: Данные для выдачи доступа к порталу абитуриенту или зачисленному студенту
+      properties:
+        applicantId:
+          type: string
+          format: uuid
+          description: UUID анкеты абитуриента или профиля студента
+        login:
+          type: string
+          description: Имя пользователя для входа
+        password:
+          type: string
+          description: Пароль для входа в портал
+          writeOnly: true
+        role:
+          type: string
+          description: Роль юзера
+          enum:
+          - APPLICANT
+          - STUDENT
+          - ADMISSIONS
+          - ACCOUNTANT
+          - ADMIN
+    RegisterResponseDto:
+      type: object
+      description: Подтверждение регистрации или сохранения документов абитуриента
+      properties:
+        responseCode:
+          type: integer
+          format: int32
+          description: HTTP-статус операции
+        response:
+          type: string
+          description: Сообщение о результате сохранения
+        createRequest:
+          $ref: '#/components/schemas/PortalCreate'
+          description: Анкета абитуриента и данные для первого входа
+    ApplicantCertificateRequest:
+      type: object
+      description: Данные для добавления аттестата к анкете абитуриента
+      properties:
+        attestatNumber:
+          type: string
+          description: Номер аттестата об образовании
+        attestatUploadDate:
+          type: string
+          format: date
+          description: Дата загрузки аттестата
+        attestatFile:
+          $ref: '#/components/schemas/Upload'
+          description: Скан аттестата, если он приложен
+    PortalAccount:
+      type: object
+      description: Подтверждение создания учётной записи портала для указанного профиля
+      properties:
+        accountId:
+          type: string
+          format: uuid
+          description: UUID созданной учётной записи
+        applicantId:
+          type: string
+          format: uuid
+          description: UUID анкеты абитуриента или профиля студента
+        login:
+          type: string
+          description: Имя пользователя для входа
+        role:
+          type: string
+          description: Роль созданной учётной записи портала
+          enum:
+          - APPLICANT
+          - STUDENT
+          - ADMISSIONS
+          - ACCOUNTANT
+          - ADMIN
+    AssignedRole:
+      type: object
+      description: Назначенная аккаунту роль и права для этой роли
+      properties:
+        role:
+          type: string
+          description: Роль для доступа к разделам системы
+          enum:
+          - APPLICANT
+          - STUDENT
+          - ADMISSIONS
+          - ACCOUNTANT
+          - ADMIN
+        permission:
+          type: string
+          description: Право чтения или чтения и записи для этой роли
+          enum:
+          - READ
+          - READ_WRITE
+      required:
+      - role
+    Create:
+      type: object
+      description: Данные для создания сотрудника и назначения начальных прав
+      properties:
+        login:
+          type: string
+          description: Имя пользователя для входа
+        password:
+          type: string
+          description: Начальный пароль сотрудника
+          writeOnly: true
+        permission:
+          type: string
+          description: Право чтения или чтения и записи. По умолчанию разрешены чтение и запись
+          enum:
+          - READ
+          - READ_WRITE
+        roles:
+          type: array
+          description: Полный список ролей с правами. Для нескольких ролей передайте этот список
+          items:
+            $ref: '#/components/schemas/AssignedRole'
+    Employee:
+      type: object
+      description: Карточка сотрудника с логином, действующей ролью и правами
+      properties:
+        employeeId:
+          type: string
+          format: uuid
+          description: UUID сотрудника для обращения к его карточке и правам
+        login:
+          type: string
+          description: Имя пользователя для входа
+        roles:
+          type: array
+          description: Назначенные роли сотрудника с отдельными правами для каждой роли
+          items:
+            $ref: '#/components/schemas/AssignedRole'
+      required:
+      - roles
+    Change:
+      type: object
+      description: Поля для изменения роли и прав юзера
+      properties:
+        userData:
+          $ref: '#/components/schemas/UserData'
+          description: Информация о юзере, чтобы его можно бвло найти
+        role:
+          type: string
+          description: Новая роль, если её нужно изменить
+          enum:
+          - APPLICANT
+          - STUDENT
+          - ADMISSIONS
+          - ACCOUNTANT
+          - ADMIN
+        permission:
+          type: string
+          description: Новый уровень прав, если его нужно изменить
+          enum:
+          - READ
+          - READ_WRITE
+        roles:
+          type: array
+          description: Полный список ролей с правами. Для нескольких ролей передайте этот список
+          items:
+            $ref: '#/components/schemas/AssignedRole'
+    UserData:
+      type: object
+      description: Данные для поиска учётной записи
+      properties:
+        userId:
+          type: string
+          format: uuid
+          description: UUID учётной записи
+        login:
+          type: string
+          description: Логин учётной записи
+        name:
+          type: string
+          description: Имя в привязанной анкете
+        surname:
+          type: string
+          description: Фамилия в привязанной анкете
+        patronymic:
+          type: string
+          description: Отчество в привязанной анкете
+    Program:
+      type: object
+      description: Сведения об образовательной программе для личного кабинета студента
+      properties:
+        specialtyId:
+          type: string
+          format: uuid
+          description: UUID специальности
+        programName:
+          type: string
+          description: Название образовательной программы
+        studyDuration:
+          type: integer
+          format: int32
+          description: Нормативный срок обучения в годах
+        studyForm:
+          type: string
+          description: Форма обучения по программе
+    Study:
+      type: object
+      description: Учебные сведения для карточки студента
+      properties:
+        Faculty:
+          type: string
+          description: Название факультета, на котором учится студент
+        Napravlenie:
+          type: string
+          description: Код направления подготовки
+        group:
+          type: string
+          description: Название учебной группы студента
+        rating:
+          type: number
+          description: Средний балл по вступительным экзаменам
+    PaymentReport:
+      type: object
+      description: Отчёт студента о платежах, остатке по договорам и просрочке
+      properties:
+        responseCode:
+          type: integer
+          format: int32
+          description: HTTP-статус операции
+        response:
+          type: string
+          description: Краткая сводка об оплате и задолженности
+        fullName:
+          type: string
+          description: Фамилия, имя и отчество студента для отчёта
+        paidAmount:
+          type: number
+          description: Сумма проведённых платежей в рублях
+        remainingToPay:
+          type: number
+          description: Сумма, которую ещё нужно оплатить по договорам
+        lastPaidMonth:
+          type: string
+          description: Последний полностью оплаченный период в формате год-месяц
+        debtAmount:
+          type: number
+          description: Просроченная сумма, если график известен
+    FileResponseDto:
+      type: object
+      description: Файл, который API возвращает в JSON вместе с метаданными
+      properties:
+        filename:
+          type: string
+          description: Имя файла для отображения и сохранения
+        contentType:
+          type: string
+          description: MIME-тип содержимого файла
+        size:
+          type: integer
+          format: int64
+          description: Размер файла после декодирования в байтах
+        content:
+          type: string
+          format: byte
+          description: Содержимое файла в Base64
+    StudyCertificateResponse:
+      type: object
+      description: Ответ со справкой об обучении, которую можно сохранить как файл
+      properties:
+        certificate:
+          $ref: '#/components/schemas/FileResponseDto'
+          description: HTML-файл справки с данными студента
+    CurrentAccount:
+      type: object
+      description: Текущая авторизованная учётная запись
+      properties:
+        accountId:
+          type: string
+          format: uuid
+          description: UUID учётной записи из подтверждённого JWT
+    ApplicantProfileInfoDto:
+      type: object
+      description: Анкета для просмотра личных данных, баллов и приложенных документов абитуриента
+      properties:
+        passportSeries:
+          type: string
+          description: Серия паспорта с сохранением ведущих нулей
+        passportNumber:
+          type: string
+          description: Номер паспорта с сохранением ведущих нулей
+        kemVidan:
+          type: string
+          description: Наименование органа, выдавшего паспорт
+        dataVidachi:
+          type: string
+          format: date
+          description: Дата выдачи паспорта
+        codePodrazdelenia:
+          type: string
+          description: Код подразделения, выдавшего паспорт
+        birthDate:
+          type: string
+          format: date
+          description: Дата рождения по паспорту
+        address:
+          type: string
+          description: Адрес регистрации абитуриента
+        name:
+          type: string
+          description: Имя абитуриента
+        surname:
+          type: string
+          description: Фамилия абитуриента
+        patronymic:
+          type: string
+          description: Отчество абитуриента, если указано
+        gender:
+          type: integer
+          format: int32
+          description: Код пола в анкете, 1 для мужского и 2 для женского
+        placeOfBirth:
+          type: string
+          description: Место рождения по паспортным данным
+        snils:
+          type: string
+          description: Номер страхового свидетельства СНИЛС
+        attestatNumber:
+          type: string
+          description: Номер аттестата об образовании
+        rating:
+          type: number
+          description: Средний балл абитуриента по результатам экзаменов
+        passportFile:
+          $ref: '#/components/schemas/FileResponseDto'
+          description: Скан паспорта, прикреплённый к анкете
+        snilsFile:
+          $ref: '#/components/schemas/FileResponseDto'
+          description: Скан СНИЛС, прикреплённый к анкете
+        attestatFile:
+          $ref: '#/components/schemas/FileResponseDto'
+          description: Скан аттестата, прикреплённый к анкете
+    ApplicantRatingDto:
+      type: object
+      description: Ответ с конкурсным рейтингом абитуриентов по выбранному направлению
+      properties:
+        responseCode:
+          type: integer
+          format: int32
+          description: HTTP-статус операции
+        applicantsData:
+          type: array
+          description: Упорядоченный список записей конкурсного рейтинга
+          items:
+            $ref: '#/components/schemas/ApplicantsRatingFromRepoDto'
+        isError:
+          type: boolean
+          description: Признак ошибки при обработке запроса
+        error:
+          type: string
+          description: Текст ошибки, если она возникла
+    ApplicantsRatingFromRepoDto:
+      type: object
+      description: Запись конкурсного рейтинга с баллами и приоритетом направления
+      properties:
+        studentFullName:
+          type: string
+          description: Фамилия, имя и отчество абитуриента
+        snils:
+          type: string
+          description: Номер страхового свидетельства СНИЛС
+        priority:
+          type: integer
+          format: int32
+          description: Приоритет, указанный абитуриентом для этого направления
+        totalScore:
+          type: number
+          format: double
+          description: Сумма лучших баллов по каждому виду экзамена за год приёмной кампании
+    SpecialtySelector:
+      type: object
+      description: Фильтр бухгалтерского отчёта по специальности
+      properties:
+        specialityCode:
+          type: string
+          description: Код специальности для фильтрации отчёта
+    Debtor:
+      type: object
+      description: Строка бухгалтерского отчёта о просроченной задолженности
+      properties:
+        studentName:
+          type: string
+          description: Имя студента
+        studentSurname:
+          type: string
+          description: Фамилия студента
+        studentPatronymic:
+          type: string
+          description: Отчество студента
+        debt:
+          type: number
+          description: Сумма просроченной задолженности в рублях
+        directionCode:
+          type: string
+          description: Код направления подготовки студента
+        group:
+          type: string
+          description: Название учебной группы
+    DebtorsDto:
+      type: object
+      properties:
+        debtor:
+          type: array
+          items:
+            $ref: '#/components/schemas/Debtor'
+    StudentRow:
+      type: object
+      description: Строка отчёта об успеваемости и платежах студента
+      properties:
+        studentId:
+          type: string
+          format: uuid
+          description: UUID студента
+        studentName:
+          type: string
+          description: Имя студента
+        studentSurname:
+          type: string
+          description: Фамилия студента
+        studentPatronymic:
+          type: string
+          description: Отчество студента
+        rating:
+          type: number
+          description: Средний балл по вступительным экзаменам
+        directionCode:
+          type: string
+          description: Код направления подготовки студента
+        group:
+          type: string
+          description: Название учебной группы
+        totalScore:
+          type: integer
+          format: int64
+          description: Сумма баллов по вступительным экзаменам
+        paidThisYear:
+          type: number
+          description: Сумма платежей за текущий календарный год в рублях
+    StudentsDto:
+      type: object
+      properties:
+        student:
+          type: array
+          items:
+            $ref: '#/components/schemas/StudentRow'
+    Contract:
+      type: object
+      description: Реквизиты договора об оплате обучения для бухгалтерии
+      properties:
+        studentName:
+          type: string
+          description: Имя студента
+        studentSurname:
+          type: string
+          description: Фамилия студента
+        studentPatronymic:
+          type: string
+          description: Отчество студента
+        durationOfStudyDays:
+          type: integer
+          format: int32
+          description: Срок обучения по договору в календарных днях
+        totalCost:
+          type: number
+          description: Полная стоимость обучения по договору в рублях
+        directionCode:
+          type: string
+          description: Код направления подготовки по договору
+    DeleteResponse:
+      type: object
+      properties:
+        responseCode:
+          type: integer
+          format: int32
+          description: HTTP-статус операции
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT

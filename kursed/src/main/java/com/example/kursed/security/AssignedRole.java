@@ -6,6 +6,6 @@ import io.swagger.v3.oas.annotations.media.Schema;
 public record AssignedRole(
     @Schema(description = "Роль для доступа к разделам системы", requiredMode = Schema.RequiredMode.REQUIRED)
     Role role,
-    @Schema(description = "Право чтения или чтения и записи для указанной роли")
+    @Schema(description = "Право чтения или чтения и записи для этой роли")
     Permission permission
 ) {}

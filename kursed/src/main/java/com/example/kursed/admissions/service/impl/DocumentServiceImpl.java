@@ -1,15 +1,17 @@
 package com.example.kursed.admissions.service.impl;
 
-import com.example.kursed.admissions.dto.Certificate;
-import com.example.kursed.admissions.dto.Identity;
-import com.example.kursed.admissions.dto.Profile;
-import com.example.kursed.admissions.dto.Upload;
+import com.example.kursed.admin.dto.PortalCreate;
+import com.example.kursed.admin.service.EmployeeService;
+import com.example.kursed.admissions.dto.*;
 import com.example.kursed.admissions.repository.DocumentRepository;
 import com.example.kursed.admissions.service.DocumentService;
+import com.example.kursed.admissions.service.EnrollmentService;
 import com.example.kursed.applicant.dto.DocumentType;
 import com.example.kursed.common.Input;
 import com.example.kursed.common.MessageResponse;
+import com.example.kursed.common.SecureGenerator;
 import com.example.kursed.security.Access;
+import com.example.kursed.security.Role;
 import com.example.kursed.utils.dto.FileResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -40,6 +42,8 @@ public class DocumentServiceImpl implements DocumentService {
     private static final int GENDER_FEMALE = 2;
     private static final int MAX_SNILS_INPUT_LENGTH = 20;
     private static final int SNILS_DIGIT_COUNT = 11;
+    private static final int PASSWORD_LENGTH = 16;
+    private static final String APPLICANT_LOGIN_PREFIX = "applicant.";
 
     private static final String CERTIFICATE_NUMBER_FIELD = "attestatNumber";
     private static final String PASSPORT_SERIES_FIELD = "passportSeries";
@@ -86,13 +90,23 @@ public class DocumentServiceImpl implements DocumentService {
     private static final String APPLICANT_NOT_FOUND = "Абитуриент не найден";
 
     private final DocumentRepository documents;
+    private final EmployeeService employeeService;
+    private final EnrollmentService enrollment;
 
     @Override
     @Transactional
-    public MessageResponse register(Profile request) {
+    public RegisterResponseDto register(Profile request) {
         UUID id = documents.createApplicant();
         saveProfile(id, request, false, false);
-        return new MessageResponse(HttpStatus.CREATED.value(), PROFILE_CREATED, id);
+        PortalCreate createRequest = createApplicantAccount(id);
+        employeeService.createPortalAccount(createRequest);
+        return new RegisterResponseDto(HttpStatus.CREATED.value(), PROFILE_CREATED, createRequest);
+    }
+
+    private PortalCreate createApplicantAccount(UUID id) {
+        String login = APPLICANT_LOGIN_PREFIX + id;
+        String password = SecureGenerator.generatePassword(PASSWORD_LENGTH);
+        return new PortalCreate(id, login, password, Role.APPLICANT);
     }
 
     @Override
@@ -119,6 +133,12 @@ public class DocumentServiceImpl implements DocumentService {
         authorizeAndLock(applicantId);
         saveProfile(applicantId, request, partial, true);
         return new MessageResponse(HttpStatus.OK.value(), DOCUMENTS_UPDATED, applicantId);
+    }
+
+    @Override
+    @Transactional
+    public StudentIdDto move(UUID applicantId) {
+        return new StudentIdDto(enrollment.enroll(applicantId).toString());
     }
 
     private void saveProfile(UUID id, Profile request, boolean partial, boolean replaceCertificate) {

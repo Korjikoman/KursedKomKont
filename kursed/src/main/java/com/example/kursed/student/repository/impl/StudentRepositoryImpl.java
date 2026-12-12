@@ -5,6 +5,7 @@ import com.example.kursed.student.dto.Student;
 import com.example.kursed.student.dto.Study;
 import com.example.kursed.student.dto.StudyDetails;
 import com.example.kursed.student.repository.StudentRepository;
+import com.example.kursed.student.repository.CurrentStudentRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.jdbc.core.RowMapper;
@@ -16,11 +17,15 @@ import java.util.UUID;
 
 @Repository
 @RequiredArgsConstructor
-public class StudentRepositoryImpl implements StudentRepository {
+public class StudentRepositoryImpl implements StudentRepository, CurrentStudentRepository {
     private final JdbcTemplate jdbc;
 
     private static final String SELECT_STUDENT_BY_ID = """
         SELECT student_id, account_id, record_book_number FROM public.student WHERE student_id = ?
+        """;
+
+    private static final String SELECT_STUDENT_BY_ACCOUNT_ID = """
+        SELECT student_id FROM public.student WHERE account_id = ?
         """;
 
     private static final String SELECT_STUDENTS_BY_RECORD_BOOK_NUMBER = """
@@ -55,6 +60,11 @@ public class StudentRepositoryImpl implements StudentRepository {
     @Override
     public Optional<Student> findById(UUID studentId) {
         return jdbc.query(SELECT_STUDENT_BY_ID, STUDENT, studentId).stream().findFirst();
+    }
+
+    @Override
+    public Optional<UUID> findStudentIdByAccountId(UUID accountId) {
+        return jdbc.queryForList(SELECT_STUDENT_BY_ACCOUNT_ID, UUID.class, accountId).stream().findFirst();
     }
 
     @Override

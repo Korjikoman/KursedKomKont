@@ -16,11 +16,7 @@ public interface DocumentController {
     @Operation(summary = "Зарегистрировать абитуриента и сохранить его документы")
     @PostMapping("/baseAdd")
     @ResponseStatus(HttpStatus.CREATED)
-    MessageResponse register(@RequestBody Profile request);
-
-    @Operation(summary = "Добавить основные документы по UUID абитуриента")
-    @PostMapping("/baseAdd/{studentId}")
-    MessageResponse addBase(@PathVariable UUID studentId, @RequestBody Profile request);
+    RegisterResponseDto register(@RequestBody Profile request);
 
     @Operation(summary = "Добавить аттестат абитуриента")
     @PostMapping("/add/{applicantId}")
@@ -36,9 +32,14 @@ public interface DocumentController {
 
     @Operation(summary = "Перевести абитуриента в статус студента")
     @PostMapping("/changeStatus")
-    StudentIdDto patch(@RequestBody ChangeApplicantStatusDto request);
+    StudentIdDto move(@RequestBody ChangeApplicantStatusDto request);
 
     @Operation(summary= "Отчислить студента")
     @PostMapping("/expel")
-    ExpelStudentDto patch(@RequestBody StudentIdDto request);
+    ExpelStudentDto expel(@RequestBody StudentIdDto request);
+
+    @Operation(summary= "Удалить абитуриента")
+    @DeleteMapping("/deleteApplicant/{applicantId}")
+    DeleteResponse deleteApplicant(@PathVariable UUID applicantId);
+
 }

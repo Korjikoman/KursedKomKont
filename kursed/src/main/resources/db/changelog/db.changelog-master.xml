@@ -5,7 +5,7 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
     <!-- Сначала общая схема, затем изменения по ролям с учётом зависимостей. -->
-    <include file="migrations/common/create_table.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/common/create_tables.xml" relativeToChangelogFile="true"/>
     <include file="migrations/common/001-insert-data.xml" relativeToChangelogFile="true"/>
     <include file="migrations/applicant/001-profile.xml" relativeToChangelogFile="true"/>
     <include file="migrations/applicant/005-create-student-rating-by-direction-code-function.xml" relativeToChangelogFile="true"/>

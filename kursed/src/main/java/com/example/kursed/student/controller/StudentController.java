@@ -14,22 +14,22 @@ import org.springframework.web.bind.annotation.*;
 @RequestMapping("/student")
 public interface StudentController {
     @Operation(summary = "Получить отчёт по оплате обучения")
-    @GetMapping("/{studentId}/documents/payment")
-    PaymentReport getPaymentReport(@PathVariable String studentId,
+    @GetMapping("/documents/payment")
+    PaymentReport getPaymentReport(
                                    @RequestParam(required = false) String studentNumber,
                                    @Parameter(hidden = true) @RequestBody(required = false) Selector body);
 
     @Operation(summary = "Получить факультет, направление, группу и средний балл")
-    @GetMapping("/info/{studentId}")
-    Study getStudyInfo(@PathVariable String studentId, @RequestParam(required = false) String studentNumber,
+    @GetMapping("/info")
+    Study getStudyInfo( @RequestParam(required = false) String studentNumber,
                        @Parameter(hidden = true) @RequestBody(required = false) Selector body);
 
     @Operation(summary = "Сформировать справку об обучении", description = "HTML-файл возвращается в JSON как Base64.")
-    @GetMapping("/{studentId}/documents/certificate")
-    Certificate getCertificate(@PathVariable String studentId, @RequestParam(required = false) String studentNumber,
+    @GetMapping("/documents/certificate")
+    Certificate getCertificate(@RequestParam(required = false) String studentNumber,
                                @Parameter(hidden = true) @RequestBody(required = false) Selector body);
 
     @Operation(summary = "Получить образовательную программу студента")
-    @GetMapping("/{studentId}/program")
-    Program getProgram(@PathVariable String studentId);
+    @GetMapping("/program")
+    Program getProgram();
 }

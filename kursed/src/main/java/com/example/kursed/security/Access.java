@@ -27,7 +27,7 @@ public final class Access {
         }
     }
 
-    private static AccountPrincipal currentAccount() {
+    public static AccountPrincipal currentAccount() {
         var authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !(authentication.getPrincipal() instanceof AccountPrincipal account)) {
             throw new AccessDeniedException(AUTHENTICATION_REQUIRED);

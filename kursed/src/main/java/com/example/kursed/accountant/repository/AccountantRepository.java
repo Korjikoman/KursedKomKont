@@ -1,7 +1,7 @@
 package com.example.kursed.accountant.repository;
 
 import com.example.kursed.accountant.dto.Contract;
-import com.example.kursed.accountant.dto.StudentRow;
+import com.example.kursed.student.dto.StudentRow;
 
 import java.util.List;
 import java.util.Optional;
