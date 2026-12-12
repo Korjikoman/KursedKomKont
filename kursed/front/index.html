@@ -3,68 +3,62 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f6f3eb">
-  <title>Кампус — учиться и поступать проще</title>
-  <link rel="stylesheet" href="style.css">
-  <script src="app.js" defer></script>
+  <meta name="theme-color" content="#111613">
+  <title>КомКонт</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/api.js" defer></script>
+  <script src="/app.js" defer></script>
 </head>
 <body>
-  <a class="skip-link" href="#main">Перейти к содержимому</a>
-  <section id="login-screen" class="login-screen">
-    <div class="welcome-art">
-      <a class="brand" href="#"><span class="brand-mark">к.</span>кампус<span class="brand-star">✳</span></a>
-      <span class="eyebrow">ТВОЯ НОВАЯ ГЛАВА</span>
-      <h1>Большие планы.<br>Лёгкий <span class="underline">старт.</span></h1>
-      <p>Поступай, учись и решай вопросы с документами.<br>Всё важное — в одном уютном месте.</p>
-      <div class="campus-art" aria-hidden="true"><span class="art-spark">✦</span><div class="book book-one"><i></i><b>● ●<br>⌣</b></div><div class="book book-two"><b>● ●<br>⌣</b></div><div class="art-pencil"></div><span class="art-loop">↝</span><span class="art-sticker">Всё получится!</span></div>
-      <div class="welcome-foot"><span>✦ Меньше бумажек. Больше возможностей.</span><span>Сделано для своих</span></div>
-    </div>
-    <div class="login-side">
+  <div id="login-screen" class="login-screen">
+    <header class="login-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">К</span><strong>КомКонт</strong></div>
+    </header>
+    <main class="login-main">
       <form id="login-form" class="login-card">
-        <span class="pill">ПРИВЕТ, ЭТО КАМПУС 👋</span>
-        <h2>Рады тебя видеть!</h2>
-        <p class="muted">Войди, чтобы открыть свой кабинет.</p>
-        <label>Логин<input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100" placeholder="Твой логин"></label>
-        <label>Пароль<span class="password-wrap"><input name="password" type="password" required autocomplete="current-password" placeholder="Твой пароль"><button id="password-toggle" type="button" class="password-toggle" aria-label="Показать пароль">◉</button></span></label>
+        <h1>Вход в КомКонт</h1>
+        <label class="field"><span>Логин</span><input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100"></label>
+        <label class="field"><span>Пароль</span><input name="password" type="password" required autocomplete="current-password"></label>
+        <label class="check show-password"><input id="show-password" type="checkbox"> Показать пароль</label>
         <p id="login-error" class="notice error" role="alert" hidden></p>
-        <button id="login-submit" type="submit" class="btn primary wide">Войти в кабинет <span>↗</span></button>
-        <div class="divider"><span>или просто познакомимся</span></div>
-        <button type="button" id="demo-enter" class="btn wide">Посмотреть демо <span>✦</span></button>
-        <p class="small muted">В демо — вымышленные данные. Можно посмотреть все кабинеты.</p>
-        <button type="button" class="text-btn" data-settings>⚙ Настройки подключения</button>
+        <button id="login-submit" type="submit" class="button primary">Войти</button>
       </form>
-    </div>
-  </section>
-  <div id="app" hidden>
-    <aside class="sidebar">
-      <a class="brand" href="#home"><span class="brand-mark">к.</span>кампус<span class="brand-star">✳</span></a>
-      <div class="workspace-label">ЛИЧНОЕ ПРОСТРАНСТВО</div>
-      <div class="role-card"><span id="role-icon" class="role-icon">✦</span><div><small>Твой кабинет</small><strong id="role-name"></strong></div></div>
-      <nav id="nav" aria-label="Разделы кабинета"></nav>
-      <div class="sidebar-bottom"><div class="tiny-mascot" aria-hidden="true">✷<span>● ●<br>⌣</span></div><strong>Всё под контролем</strong><p>Дела решаются.<br>Мечты становятся ближе.</p><button class="text-btn" data-settings>⚙ Подключение</button></div>
-    </aside>
-    <div class="app-content">
-      <header class="topbar">
-        <div class="breadcrumbs">Мой кампус <span>/</span> <strong id="current-section">Обзор</strong></div>
-        <div class="top-actions">
-          <span id="mode-badge" class="pill"></span>
-          <label id="role-switcher-wrap" hidden><span class="sr-only">Рабочий кабинет</span><select id="role-switcher"></select></label>
-          <span id="who" class="user-avatar" title="Пользователь"></span>
-          <button id="logout" class="text-btn">Выйти ↗</button>
-        </div>
-      </header>
-      <div id="demo-banner" class="demo-banner" hidden>✦ Демо-прогулка: данные вымышлены, изменения действуют до выхода из демо.</div>
-      <main id="main" tabindex="-1"></main>
-      <footer class="app-footer"><span>кампус © 2026</span><span>Большой путь начинается с маленького шага ✦</span></footer>
-    </div>
+    </main>
   </div>
-  <dialog id="settings-dialog" class="settings-dialog">
-    <form id="settings-form">
-      <div class="section-heading"><h2>Подключение</h2><button type="button" id="close-settings" class="icon-btn" aria-label="Закрыть">×</button></div>
-      <label>Адрес API<input name="apiBase" type="url" placeholder="Автоматически"></label>
-      <p class="muted">Оставь поле пустым, чтобы использовать подключение через сервер фронтенда.</p>
-      <p id="settings-error" class="error" role="alert" hidden></p>
-      <button class="btn primary wide" type="submit">Сохранить настройки ↗</button>
+
+  <div id="app" class="workspace" hidden>
+    <aside id="sidebar" class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">К</span><strong>КомКонт</strong></div>
+      <label id="role-select-wrap" class="role-control" hidden><span>Рабочее место</span><select id="role-select"></select></label>
+      <nav id="navigation" aria-label="Разделы"></nav>
+      <div class="sidebar-footer">
+        <div class="account">
+          <span id="avatar" class="avatar" aria-hidden="true"></span>
+          <div class="account-name">
+            <strong id="account-login"></strong>
+            <small id="account-role"></small>
+          </div>
+        </div>
+        <button id="logout" type="button" class="button sign-out">Выйти</button>
+      </div>
+    </aside>
+
+    <header class="workspace-header">
+      <button id="menu-toggle" class="button menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Меню</button>
+      <strong>КомКонт</strong>
+    </header>
+    <main id="page" class="workspace-main"></main>
+    <button id="menu-dismiss" class="menu-dismiss" type="button" aria-label="Закрыть меню" hidden></button>
+  </div>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog" class="confirmation">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text" class="muted"></p>
+      <div class="button-row">
+        <button type="submit" class="button" value="cancel" autofocus>Отмена</button>
+        <button type="submit" class="button primary" value="confirm">Подтвердить</button>
+      </div>
     </form>
   </dialog>
   <div id="toast" class="toast" role="status" hidden></div>
