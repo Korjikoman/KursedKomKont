@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="full-term-payment-periodicity" author="kursed" dbms="postgresql">
+        <sql>ALTER TYPE public.payment_periodicity ADD VALUE 'FULL_TERM';</sql>
+    </changeSet>
+    <changeSet id="contract-payment-periodicity" author="kursed" dbms="postgresql">
+        <addColumn schemaName="public" tableName="contract">
+            <column name="payment_periodicity" type="public.payment_periodicity"/>
+        </addColumn>
+    </changeSet>
+    <changeSet id="legacy-payment-periodicity" author="kursed" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            CREATE FUNCTION public.kk_recorded_payment_periodicity(p_contract_id uuid, p_as_of date)
+            RETURNS public.payment_periodicity
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN (
+                    SELECT p.periodicity FROM public.payment p
+                    WHERE p.contract_id = p_contract_id
+                      AND (p.payment_status = 'PENDING' OR (p.payment_status = 'PAID' AND p.payment_date <= p_as_of))
+                    ORDER BY p.payment_date DESC, p.payment_id DESC
+                    LIMIT 1
+                );
+            END;
+            $$;
+
+            CREATE OR REPLACE FUNCTION public.kk_payment_schedule(p_contract_ids uuid[])
+            RETURNS TABLE (contract_id uuid, due_on date, recorded_amount numeric)
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    SELECT c.contract_id, dates.due_on, sum(p.amount)
+                    FROM public.contract c
+                    CROSS JOIN LATERAL (
+                        SELECT public.kk_recorded_payment_periodicity(c.contract_id, CURRENT_DATE) AS periodicity
+                    ) plan
+                    CROSS JOIN LATERAL public.kk_installment_dates(c.start_date, c.end_date, plan.periodicity) dates
+                    LEFT JOIN public.payment p ON p.contract_id = c.contract_id AND p.periodicity = plan.periodicity
+                        AND p.payment_date >= dates.due_on AND p.payment_date < dates.next_due_on
+                        AND p.amount > 0
+                        AND (p.payment_status = 'PENDING' OR (p.payment_status = 'PAID' AND p.payment_date <= CURRENT_DATE))
+                    WHERE c.contract_id = ANY(p_contract_ids) AND c.payment_periodicity IS NULL
+                    GROUP BY c.contract_id, dates.due_on
+                    ORDER BY c.contract_id, dates.due_on;
+            END;
+            $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

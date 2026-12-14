@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="rename-prepared-accounts" author="kursed" dbms="postgresql">
+        <sql><![CDATA[
+            WITH renamed AS (
+                SELECT a.account_id,
+                    CASE WHEN s.record_book_number = '48371625' THEN 'student'
+                         ELSE 'student.' || s.record_book_number END AS login
+                FROM public.user_account a
+                JOIN public.student s USING (account_id)
+                WHERE a.password_hash = '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS'
+                UNION ALL
+                SELECT a.account_id, split_part(a.login, '.', 2)
+                FROM public.user_account a
+                WHERE a.login IN ('demo.applicant', 'demo.admissions', 'demo.accountant', 'demo.admin')
+            )
+            UPDATE public.user_account a
+            SET login = CASE
+                    WHEN EXISTS (SELECT 1 FROM public.user_account existing
+                        WHERE existing.login = renamed.login AND existing.account_id <> a.account_id)
+                    THEN renamed.login || '.' || a.account_id::text
+                    ELSE renamed.login
+                END,
+                password_hash = '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe'
+            FROM renamed
+            WHERE a.account_id = renamed.account_id;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

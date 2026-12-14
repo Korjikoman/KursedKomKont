@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="rank-open-applications" author="kursed" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            CREATE OR REPLACE FUNCTION public.student_rating_by_direction(p_direction_code text)
+            RETURNS TABLE (full_name varchar, snils varchar, priority integer, total_score bigint)
+            LANGUAGE plpgsql STABLE
+            AS $$
+            BEGIN
+                RETURN QUERY
+                    WITH choices AS (
+                        SELECT DISTINCT ON (a.applicant_id)
+                            a.applicant_id, pr.priority, extract(year FROM c.start_date)::integer AS exam_year
+                        FROM public.application a
+                        JOIN public.admission_campaign c USING (admission_campaign_id)
+                        JOIN public.application_educational_program_priority pr USING (application_id)
+                        JOIN public.educational_program p USING (educational_program_id)
+                        WHERE p.direction_code = p_direction_code AND a.application_status = 'PROCESSED'
+                          AND NOT EXISTS (
+                              SELECT 1 FROM public.student s
+                              JOIN public.user_account u USING (account_id)
+                              WHERE s.applicant_id = a.applicant_id OR u.applicant_id = a.applicant_id
+                          )
+                        ORDER BY a.applicant_id, a.submission_date DESC, a.application_id DESC, pr.priority
+                    )
+                    SELECT i.full_name, i.snils, choice.priority, scores.total_score
+                    FROM choices choice
+                    JOIN LATERAL (
+                        SELECT sum(best.score) AS total_score
+                        FROM (
+                            SELECT max(r.score) AS score
+                            FROM public.exam_result r
+                            WHERE r.applicant_id = choice.applicant_id AND r.exam_year = choice.exam_year
+                            GROUP BY lower(btrim(r.exam_type) COLLATE "pg_c_utf8")
+                        ) best
+                    ) scores ON scores.total_score IS NOT NULL
+                    LEFT JOIN LATERAL public.kk_applicant_identity(choice.applicant_id) i ON true
+                    ORDER BY scores.total_score DESC, choice.priority, choice.applicant_id;
+            END;
+            $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

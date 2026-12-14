@@ -5,6 +5,7 @@
         xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
                         http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
     <changeSet id="002-insert-test-data" author="kursed" dbms="postgresql">
+        <validCheckSum>9:84aa67a0cfc1ed93b0643c98df593adb</validCheckSum>
         <sql splitStatements="true" endDelimiter=";"><![CDATA[
             INSERT INTO public.admission_campaign (admission_campaign_id, academic_year, start_date, end_date) VALUES
                                                                                                                    ('1e154c00-f7f7-5d4f-a16b-f33d9cbd2c10', '2025/2026', '2025-06-20', '2025-08-31'),
@@ -154,16 +155,16 @@
                 ('7a375fd3-c84a-59f3-a6f7-356d35642879', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e', 1),
                 ('7a375fd3-c84a-59f3-a6f7-356d35642879', '1bb0078c-daae-5377-87a3-67bf4b0a62ba', 2);
 
-            -- Учебные аккаунты студентов. Пароль для локальной проверки — KomKont-local-2026.
+            -- Учебные аккаунты студентов получают пароль при запуске с профилем dev.
             INSERT INTO public.user_account (account_id, login, password_hash, applicant_id) VALUES
-                ('e2f609dc-a693-524e-90d5-630c3f027838', 'demo.student', '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS', 'd90a72ce-bf2c-5e0d-9fb9-836159aacf31'),
-                ('d379208b-1538-5efd-a2eb-f1932969caa7', 'seed.student.91520487', '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS', '0b0d94f3-bd8d-5b72-9810-b814f1f42ac3'),
-                ('9f8c7449-21ff-5811-b059-bc94ee110cca', 'seed.student.62743810', '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS', '75d05f7d-826b-535c-9bd4-435f5fa5ea34'),
-                ('92fe22cf-eff8-5fa8-8b08-f9dd8978ab39', 'seed.student.35296174', '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS', 'afcc26b6-a0eb-5f4a-861e-cbf723c8c93b'),
-                ('797605fd-e114-5df0-9e1e-20ec1af29379', 'seed.student.87406329', '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS', 'ba0d71a3-a425-5591-a6dc-9f71dc8ba662'),
-                ('dee5f1ac-49dc-510f-ac0b-020f99d68a7e', 'seed.student.14958263', '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS', 'b029cf81-393c-59ac-8e77-6c6867d2f46d'),
-                ('c2f4e3ab-0be1-521b-bcba-d22b1f0722f3', 'seed.student.76031592', '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS', '0db94dbf-efbd-5081-8db3-764d64e02639'),
-                ('f07027df-0055-50a4-b124-d3f567a4215a', 'seed.student.21864705', '{bcrypt}$2a$10$DkwHBUUXff0HMxtQ67zCjeLSdd1DcUP9SQEvyq1K2XKcEH2veiLKS', 'be588426-0776-5543-a593-ae366d9db5c7');
+                ('e2f609dc-a693-524e-90d5-630c3f027838', 'student', '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe', 'd90a72ce-bf2c-5e0d-9fb9-836159aacf31'),
+                ('d379208b-1538-5efd-a2eb-f1932969caa7', 'student.91520487', '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe', '0b0d94f3-bd8d-5b72-9810-b814f1f42ac3'),
+                ('9f8c7449-21ff-5811-b059-bc94ee110cca', 'student.62743810', '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe', '75d05f7d-826b-535c-9bd4-435f5fa5ea34'),
+                ('92fe22cf-eff8-5fa8-8b08-f9dd8978ab39', 'student.35296174', '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe', 'afcc26b6-a0eb-5f4a-861e-cbf723c8c93b'),
+                ('797605fd-e114-5df0-9e1e-20ec1af29379', 'student.87406329', '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe', 'ba0d71a3-a425-5591-a6dc-9f71dc8ba662'),
+                ('dee5f1ac-49dc-510f-ac0b-020f99d68a7e', 'student.14958263', '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe', 'b029cf81-393c-59ac-8e77-6c6867d2f46d'),
+                ('c2f4e3ab-0be1-521b-bcba-d22b1f0722f3', 'student.76031592', '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe', '0db94dbf-efbd-5081-8db3-764d64e02639'),
+                ('f07027df-0055-50a4-b124-d3f567a4215a', 'student.21864705', '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe', 'be588426-0776-5543-a593-ae366d9db5c7');
 
             INSERT INTO public.user_role (account_id, role_name, permission) VALUES
                 ('e2f609dc-a693-524e-90d5-630c3f027838', 'STUDENT', 'READ_WRITE'),

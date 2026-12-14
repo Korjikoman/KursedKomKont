@@ -11,16 +11,16 @@ import java.util.UUID;
 
 @Configuration(proxyBeanMethods = false)
 public class AccountSetup {
-    private static final UUID DEMO_APPLICANT_ID = UUID.fromString("d90a72ce-bf2c-5e0d-9fb9-836159aacf31");
+    private static final UUID EXAMPLE_APPLICANT_ID = UUID.fromString("d90a72ce-bf2c-5e0d-9fb9-836159aacf31");
     private static final String ADMIN_LOGIN_PROPERTY = "${KOMKONT_ADMIN_LOGIN:}";
     private static final String ADMIN_PASSWORD_PROPERTY = "${KOMKONT_ADMIN_PASSWORD:}";
-    private static final String DEMO_PROFILE = "dev";
-    private static final String DEMO_PASSWORD = "KomKont-local-2026";
-    private static final String DEMO_APPLICANT_LOGIN = "demo.applicant";
-    private static final String DEMO_STUDENT_LOGIN = "demo.student";
-    private static final String DEMO_ADMISSIONS_LOGIN = "demo.admissions";
-    private static final String DEMO_ACCOUNTANT_LOGIN = "demo.accountant";
-    private static final String DEMO_ADMIN_LOGIN = "demo.admin";
+    private static final String DEV_PROFILE = "dev";
+    private static final String DEV_PASSWORD = "Kedr7!Volna42#";
+    private static final String APPLICANT_LOGIN = "applicant";
+    private static final String STUDENT_LOGIN = "student";
+    private static final String ADMISSIONS_LOGIN = "admissions";
+    private static final String ACCOUNTANT_LOGIN = "accountant";
+    private static final String ADMIN_LOGIN = "admin";
 
     @Bean
     ApplicationRunner initialAdmin(AccountRepository accounts, PasswordEncoder encoder,
@@ -36,15 +36,16 @@ public class AccountSetup {
     }
 
     @Bean
-    @Profile(DEMO_PROFILE)
-    ApplicationRunner demoAccounts(AccountRepository accounts, PasswordEncoder encoder) {
+    @Profile(DEV_PROFILE)
+    ApplicationRunner developmentAccounts(AccountRepository accounts, PasswordEncoder encoder) {
         return args -> {
-            String password = encoder.encode(DEMO_PASSWORD);
-            accounts.addIfMissing(DEMO_APPLICANT_LOGIN, password, DEMO_APPLICANT_ID, Role.APPLICANT);
-            accounts.addIfMissing(DEMO_STUDENT_LOGIN, password, DEMO_APPLICANT_ID, Role.STUDENT);
-            accounts.addIfMissing(DEMO_ADMISSIONS_LOGIN, password, null, Role.ADMISSIONS);
-            accounts.addIfMissing(DEMO_ACCOUNTANT_LOGIN, password, null, Role.ACCOUNTANT);
-            accounts.addIfMissing(DEMO_ADMIN_LOGIN, password, null, Role.ADMIN);
+            String passwordHash = encoder.encode(DEV_PASSWORD);
+            accounts.enablePreparedAccounts(passwordHash);
+            accounts.addIfMissing(APPLICANT_LOGIN, passwordHash, EXAMPLE_APPLICANT_ID, Role.APPLICANT);
+            accounts.addIfMissing(STUDENT_LOGIN, passwordHash, EXAMPLE_APPLICANT_ID, Role.STUDENT);
+            accounts.addIfMissing(ADMISSIONS_LOGIN, passwordHash, null, Role.ADMISSIONS);
+            accounts.addIfMissing(ACCOUNTANT_LOGIN, passwordHash, null, Role.ACCOUNTANT);
+            accounts.addIfMissing(ADMIN_LOGIN, passwordHash, null, Role.ADMIN);
         };
     }
 }

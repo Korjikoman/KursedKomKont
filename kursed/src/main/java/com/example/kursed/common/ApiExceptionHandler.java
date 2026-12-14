@@ -1,6 +1,7 @@
 package com.example.kursed.common;
 
 import lombok.extern.slf4j.Slf4j;
+import org.postgresql.util.PSQLException;
 import org.springframework.dao.DataAccessException;
 import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
@@ -13,12 +14,19 @@ import org.springframework.web.method.annotation.MethodArgumentTypeMismatchExcep
 import org.springframework.web.server.ResponseStatusException;
 
 import java.sql.SQLException;
+import java.util.Map;
+import java.util.UUID;
 
 @Slf4j
 @RestControllerAdvice
 public class ApiExceptionHandler {
     private static final String SQL_STATE_INVALID_IDENTITY = "P2001";
     private static final String SQL_STATE_NO_DATA_FOUND = "P0002";
+    private static final Map<String, String> IDENTITY_CONFLICTS = Map.of(
+        "P2002", "Этот паспорт уже указан в другой анкете. Проверьте серию и номер.",
+        "P2003", "Этот СНИЛС уже указан в другой анкете. Проверьте номер.",
+        "P2004", "Эти паспорт и СНИЛС уже указаны в базе. Проверьте документы."
+    );
     private static final String INVALID_REQUEST = "Некорректный JSON или параметр запроса";
     private static final String ACCESS_DENIED = "Недостаточно прав для этой операции";
     private static final String DUPLICATE_ENTRY = "Запись с такими данными уже существует";
@@ -50,6 +58,12 @@ public class ApiExceptionHandler {
             return error(HttpStatus.CONFLICT, DUPLICATE_ENTRY);
         }
         if (exception.getMostSpecificCause() instanceof SQLException cause) {
+            String state = cause.getSQLState();
+            String conflict = state == null ? null : IDENTITY_CONFLICTS.get(state);
+            if (conflict != null) {
+                return ResponseEntity.status(HttpStatus.CONFLICT)
+                    .body(new ApiError(HttpStatus.CONFLICT.value(), true, conflict, existingApplicant(cause)));
+            }
             if (SQL_STATE_INVALID_IDENTITY.equals(cause.getSQLState())) {
                 return error(HttpStatus.BAD_REQUEST, INCOMPLETE_IDENTITY);
             }
@@ -59,6 +73,14 @@ public class ApiExceptionHandler {
         }
         log.error(DATABASE_ERROR_LOG, exception.getClass().getSimpleName());
         return error(HttpStatus.INTERNAL_SERVER_ERROR, DATABASE_ERROR);
+    }
+
+    private UUID existingApplicant(SQLException cause) {
+        if (cause instanceof PSQLException postgres && postgres.getServerErrorMessage() != null) {
+            String detail = postgres.getServerErrorMessage().getDetail();
+            return detail == null ? null : Input.uuidOrNull(detail);
+        }
+        return null;
     }
 
     private ResponseEntity<ApiError> error(HttpStatus status, String message) {

@@ -39,17 +39,20 @@ import java.util.UUID;
 @SecurityScheme(name = SecurityConfig.BEARER_AUTH, type = SecuritySchemeType.HTTP, scheme = "bearer", bearerFormat = "JWT")
 public class SecurityConfig {
     static final String BEARER_AUTH = "bearerAuth";
+    private static final String[] FRONTEND_PATHS = {"/", "/index.html", "/style.css", "/api.js", "/app.js"};
     private static final String[] SWAGGER_PATHS = {"/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs/**"};
     private static final String ADMIN_PATH = "/admin/**";
-    private static final String[] ADMISSIONS_WRITE_PATHS = {"/applicant/documents/baseAdd",
-        "/applicant/documents/changeStatus", "/applicant/documents/expel", "/applicant/documents/deleteApplicant/**"};
+    private static final String EMPLOYEE_LOOKUP_PATH = "/admin/employees/get";
+    private static final String DOCUMENT_PROFILE_PATH = "/applicant/documents/profile/{applicantId}";
     private static final String DOCUMENTS_PATH = "/applicant/documents/**";
+    private static final String ADMISSIONS_CATALOG_PATH = "/admissions/**";
     private static final String[] APPLICANT_PATHS = {"/applicants/rating", "/applicant/**"};
     private static final String[] ACCOUNTANT_PATHS = {"/accountant/**", "/booker/**"};
+    private static final String CONTRACT_SIGN_PATH = "/accountant/documents/payment/{studentId}";
     private static final String STUDENT_PATH = "/student/**";
     private static final String ADMIN_WRITE_AUTHORITY = "ADMIN_READ_WRITE";
     private static final String ADMISSIONS_WRITE_AUTHORITY = "ADMISSIONS_READ_WRITE";
-    private static final String APPLICANT_WRITE_AUTHORITY = "APPLICANT_READ_WRITE";
+    private static final String ACCOUNTANT_WRITE_AUTHORITY = "ACCOUNTANT_READ_WRITE";
     private static final String ACTIVE_ACCOUNT_NOT_FOUND = "Active account not found";
     private static final String FORBIDDEN_RESPONSE_BODY = """
         {"responseCode":%s,"isError":true,"error":"Требуется авторизация с подходящей ролью"}
@@ -74,16 +77,19 @@ public class SecurityConfig {
                 .accessDeniedHandler((request, response, error) -> forbidden(response)))
             .authorizeHttpRequests(requests -> requests
                 .dispatcherTypeMatchers(DispatcherType.ERROR).permitAll()
+                .requestMatchers(HttpMethod.GET, FRONTEND_PATHS).permitAll()
+                .requestMatchers(HttpMethod.HEAD, FRONTEND_PATHS).permitAll()
                 .requestMatchers(SWAGGER_PATHS).permitAll()
                 .requestMatchers(HttpMethod.POST, AuthController.LOGIN_PATH, AuthController.REFRESH_PATH).permitAll()
                 .requestMatchers(HttpMethod.GET, AuthController.ME_PATH).authenticated()
                 .requestMatchers(HttpMethod.GET, ADMIN_PATH).hasRole(Role.ADMIN.name())
+                .requestMatchers(HttpMethod.POST, EMPLOYEE_LOOKUP_PATH).hasRole(Role.ADMIN.name())
                 .requestMatchers(ADMIN_PATH).hasAuthority(ADMIN_WRITE_AUTHORITY)
-                .requestMatchers(ADMISSIONS_WRITE_PATHS)
-                    .hasAnyAuthority(ADMISSIONS_WRITE_AUTHORITY, ADMIN_WRITE_AUTHORITY)
-                .requestMatchers(DOCUMENTS_PATH)
-                    .hasAnyAuthority(ADMISSIONS_WRITE_AUTHORITY, APPLICANT_WRITE_AUTHORITY, ADMIN_WRITE_AUTHORITY)
+                .requestMatchers(HttpMethod.GET, DOCUMENT_PROFILE_PATH).hasRole(Role.ADMISSIONS.name())
+                .requestMatchers(DOCUMENTS_PATH).hasAuthority(ADMISSIONS_WRITE_AUTHORITY)
+                .requestMatchers(ADMISSIONS_CATALOG_PATH).hasRole(Role.ADMISSIONS.name())
                 .requestMatchers(APPLICANT_PATHS).hasAnyRole(Role.APPLICANT.name(), Role.ADMISSIONS.name(), Role.ADMIN.name())
+                .requestMatchers(HttpMethod.POST, CONTRACT_SIGN_PATH).hasAuthority(ACCOUNTANT_WRITE_AUTHORITY)
                 .requestMatchers(ACCOUNTANT_PATHS).hasAnyRole(Role.ACCOUNTANT.name(), Role.ADMIN.name())
                 .requestMatchers(STUDENT_PATH).hasAnyRole(Role.STUDENT.name(), Role.ADMIN.name())
                 .anyRequest().denyAll())

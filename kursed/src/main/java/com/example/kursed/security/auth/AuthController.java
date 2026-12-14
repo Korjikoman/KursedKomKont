@@ -30,7 +30,7 @@ public interface AuthController {
     @PostMapping(path = REFRESH_PATH, consumes = MediaType.APPLICATION_JSON_VALUE)
     ResponseEntity<AccessToken> refresh(@RequestBody RefreshRequest request);
 
-    @Operation(summary = "Получить UUID текущей учётной записи")
+    @Operation(summary = "Получить текущую учётную запись и её роли")
     @GetMapping(ME_PATH)
     CurrentAccount me();
 }

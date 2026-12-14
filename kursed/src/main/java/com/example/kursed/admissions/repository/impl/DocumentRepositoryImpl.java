@@ -1,5 +1,6 @@
 package com.example.kursed.admissions.repository.impl;
 
+import com.example.kursed.admissions.dto.ExamResult;
 import com.example.kursed.admissions.dto.Identity;
 import com.example.kursed.admissions.repository.DocumentRepository;
 import com.example.kursed.applicant.dto.DocumentType;
@@ -9,6 +10,10 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
 
 import java.time.LocalDate;
+import java.util.EnumMap;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 @Repository
@@ -27,6 +32,30 @@ public class DocumentRepositoryImpl implements DocumentRepository {
     private static final String SELECT_CERTIFICATE_EXISTS = """
         SELECT EXISTS (SELECT 1 FROM public.certificate WHERE applicant_id = ?)
         """;
+
+    private static final String SELECT_CERTIFICATE_UPLOAD_DATE = """
+        SELECT upload_date FROM public.certificate WHERE applicant_id = ?
+        """;
+
+    private static final String SELECT_FILE_NAMES = """
+        SELECT document_type, filename FROM public.applicant_document WHERE applicant_id = ?
+        """;
+    private static final String SELECT_EXAM_RESULTS = """
+        SELECT exam_type, score, exam_year FROM public.exam_result WHERE applicant_id = ?
+        ORDER BY exam_year DESC, exam_type, score DESC, exam_result_id
+        """;
+    private static final String DELETE_EXAM_RESULTS = """
+        DELETE FROM public.exam_result WHERE applicant_id = ?
+        """;
+    private static final String INSERT_EXAM_RESULT = """
+        INSERT INTO public.exam_result (applicant_id, exam_type, score, exam_year) VALUES (?, ?, ?, ?)
+        """;
+
+    private static final String COLUMN_DOCUMENT_TYPE = "document_type";
+    private static final String COLUMN_FILENAME = "filename";
+    private static final String COLUMN_EXAM_TYPE = "exam_type";
+    private static final String COLUMN_SCORE = "score";
+    private static final String COLUMN_EXAM_YEAR = "exam_year";
 
     private static final String SAVE_APPLICANT_IDENTITY = """
         SELECT public.kk_save_applicant_identity(
@@ -61,6 +90,41 @@ public class DocumentRepositoryImpl implements DocumentRepository {
     @Override
     public boolean hasCertificate(UUID applicantId) {
         return Boolean.TRUE.equals(jdbc.queryForObject(SELECT_CERTIFICATE_EXISTS, Boolean.class, applicantId));
+    }
+
+    @Override
+    public Optional<LocalDate> findCertificateUploadDate(UUID applicantId) {
+        return jdbc.queryForList(SELECT_CERTIFICATE_UPLOAD_DATE, LocalDate.class, applicantId).stream().findFirst();
+    }
+
+    @Override
+    public Map<DocumentType, String> findFileNames(UUID applicantId) {
+        return jdbc.query(SELECT_FILE_NAMES, rs -> {
+            Map<DocumentType, String> names = new EnumMap<>(DocumentType.class);
+            while (rs.next()) {
+                names.put(DocumentType.valueOf(rs.getString(COLUMN_DOCUMENT_TYPE)), rs.getString(COLUMN_FILENAME));
+            }
+            return names;
+        }, applicantId);
+    }
+
+    @Override
+    public List<ExamResult> findExamResults(UUID applicantId) {
+        return jdbc.query(SELECT_EXAM_RESULTS, (rs, row) -> new ExamResult(
+            rs.getString(COLUMN_EXAM_TYPE), rs.getInt(COLUMN_SCORE), rs.getInt(COLUMN_EXAM_YEAR)), applicantId);
+    }
+
+    @Override
+    public void replaceExamResults(UUID applicantId, List<ExamResult> results) {
+        jdbc.update(DELETE_EXAM_RESULTS, applicantId);
+        if (!results.isEmpty()) {
+            jdbc.batchUpdate(INSERT_EXAM_RESULT, results, results.size(), (statement, result) -> {
+                statement.setObject(1, applicantId);
+                statement.setString(2, result.examType());
+                statement.setInt(3, result.score());
+                statement.setInt(4, result.examYear());
+            });
+        }
     }
 
     @Override

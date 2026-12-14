@@ -7,10 +7,19 @@
     <!-- Сначала общая схема, затем изменения по ролям с учётом зависимостей. -->
     <include file="migrations/common/create_tables.xml" relativeToChangelogFile="true"/>
     <include file="migrations/common/001-insert-data.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/common/002-account-logins.xml" relativeToChangelogFile="true"/>
     <include file="migrations/applicant/001-profile.xml" relativeToChangelogFile="true"/>
     <include file="migrations/applicant/005-create-student-rating-by-direction-code-function.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/applicant/006-rank-applicant-exam-results.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/applicant/007-rank-open-applications.xml" relativeToChangelogFile="true"/>
     <include file="migrations/admissions/001-documents.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/admissions/002-identity-conflicts.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/applicant/008-seed-applicants-2026.xml" relativeToChangelogFile="true"/>
     <include file="migrations/student/001-study.xml" relativeToChangelogFile="true"/>
     <include file="migrations/student/002-payment.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/student/003-record-book-number.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/student/004-backfill-enrollment-programs.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/student/005-contract-payment-periodicity.xml" relativeToChangelogFile="true"/>
     <include file="migrations/accountant/001-reports.xml" relativeToChangelogFile="true"/>
+    <include file="migrations/accountant/002-one-contract-per-student.xml" relativeToChangelogFile="true"/>
 </databaseChangeLog>

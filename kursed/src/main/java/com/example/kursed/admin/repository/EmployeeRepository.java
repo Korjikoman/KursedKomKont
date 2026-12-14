@@ -24,11 +24,17 @@ public interface EmployeeRepository {
      */
     Optional<Employee>  find(UserData userData);
 
-    /** Блокирует аккаунт до конца транзакции для согласованной смены ролей. */
+    /** Блокирует аккаунт сотрудника до конца транзакции для смены ролей или удаления. */
     Optional<Employee> lock(UUID employeeId);
 
     /** Заменяет список ролей сотрудника и прав для каждой роли. */
     Employee changeRoles(UUID employeeId, List<AssignedRole> roles);
+
+    /** Обновляет переданные значения логина и хеша пароля в аккаунте сотрудника. */
+    void updateCredentials(UUID employeeId, String login, String passwordHash);
+
+    /** Удаляет служебные роли и аккаунт без других ролей или учебных связей. */
+    void delete(UUID employeeId);
 
     /** Создаёт аккаунт абитуриента и назначает ему доступ к порталу. */
     Optional<PortalAccount> insertApplicantAccount(UUID applicantId, String login, String passwordHash);

@@ -34,6 +34,12 @@ public class AccountRepository {
         SELECT account_id, ?, 'READ_WRITE' FROM created_account
         """;
 
+    private static final String ENABLE_PREPARED_ACCOUNTS = """
+        UPDATE public.user_account SET password_hash = ? WHERE password_hash = ?
+        """;
+    private static final String DISABLED_ACCOUNT_HASH =
+        "{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe";
+
     private static final String COLUMN_ACCOUNT_ID = "account_id";
     private static final String COLUMN_LOGIN = "login";
     private static final String COLUMN_PASSWORD_HASH = "password_hash";
@@ -68,5 +74,9 @@ public class AccountRepository {
     public void addIfMissing(String login, String hash, UUID applicantId, Role role) {
         // Аккаунт и первая роль создаются атомарно одним запросом.
         jdbc.update(INSERT_ACCOUNT_IF_MISSING, login, hash, applicantId, role.name());
+    }
+
+    void enablePreparedAccounts(String hash) {
+        jdbc.update(ENABLE_PREPARED_ACCOUNTS, hash, DISABLED_ACCOUNT_HASH);
     }
 }

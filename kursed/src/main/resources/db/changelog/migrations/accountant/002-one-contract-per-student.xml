@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="one-contract-per-student" author="kursed" dbms="postgresql">
+        <addUniqueConstraint schemaName="public" tableName="contract"
+                             columnNames="student_id" constraintName="contract_student_id_key"/>
+    </changeSet>
+</databaseChangeLog>

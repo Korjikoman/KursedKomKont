@@ -682,7 +682,7 @@ components:
           description: Сообщение о результате сохранения
         createRequest:
           $ref: '#/components/schemas/PortalCreate'
-          description: Анкета абитуриента и данные для первого входа
+          description: UUID анкеты, логин и пароль абитуриента
     ApplicantCertificateRequest:
       type: object
       description: Данные для добавления аттестата к анкете абитуриента
@@ -751,7 +751,7 @@ components:
           description: Имя пользователя для входа
         password:
           type: string
-          description: Начальный пароль сотрудника
+          description: Пароль сотрудника
           writeOnly: true
         permission:
           type: string

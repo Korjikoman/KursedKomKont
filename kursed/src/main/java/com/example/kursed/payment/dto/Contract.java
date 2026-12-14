@@ -16,6 +16,12 @@ public record Contract(
     BigDecimal totalCost,
     @Schema(description = "Дата начала действия договора")
     LocalDate startDate,
+    @Schema(description = "Дата окончания действия договора")
+    LocalDate endDate,
     @Schema(description = "Дата, на которую рассчитывается баланс")
-    LocalDate asOf
+    LocalDate asOf,
+    @Schema(description = "Периодичность оплаты по договору или по предыдущим платежам")
+    PaymentPeriodicity paymentPeriodicity,
+    @Schema(description = "Периодичность закреплена в договоре при заключении")
+    boolean agreedSchedule
 ) {}

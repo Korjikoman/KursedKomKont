@@ -3,6 +3,7 @@ package com.example.kursed.payment.service.impl;
 import com.example.kursed.payment.dto.Balance;
 import com.example.kursed.payment.dto.Contract;
 import com.example.kursed.payment.dto.Installment;
+import com.example.kursed.payment.dto.PaymentPeriodicity;
 import com.example.kursed.payment.dto.Receipt;
 import com.example.kursed.payment.repository.PaymentRepository;
 import com.example.kursed.payment.service.PaymentService;
@@ -13,7 +14,9 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDate;
 import java.time.YearMonth;
+import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.List;
@@ -44,7 +47,10 @@ public class PaymentServiceImpl implements PaymentService {
         List<UUID> contractIds = contracts.stream().map(Contract::contractId).toList();
         Map<UUID, BigDecimal> receipts = payments.findReceipts(contractIds).stream()
             .collect(Collectors.toMap(Receipt::contractId, Receipt::paidAmount));
-        Map<UUID, List<Installment>> schedules = payments.findSchedule(contractIds).stream()
+        List<UUID> legacyContractIds = contracts.stream()
+            .filter(contract -> !contract.agreedSchedule() && contract.paymentPeriodicity() != null)
+            .map(Contract::contractId).toList();
+        Map<UUID, List<Installment>> schedules = legacyContractIds.isEmpty() ? Map.of() : payments.findSchedule(legacyContractIds).stream()
             .collect(Collectors.groupingBy(Installment::contractId));
 
         Map<UUID, Balance> balances = new HashMap<>();
@@ -56,14 +62,15 @@ public class PaymentServiceImpl implements PaymentService {
         return balances;
     }
 
-    private Balance calculate(Contract contract, BigDecimal paid, List<Installment> schedule) {
+    private Balance calculate(Contract contract, BigDecimal paid, List<Installment> legacySchedule) {
         BigDecimal remaining = contract.totalCost().subtract(paid).max(BigDecimal.ZERO);
+        List<Installment> schedule = contract.agreedSchedule() ? agreedSchedule(contract) : legacySchedule;
         if (schedule.isEmpty()) {
             BigDecimal debt = remaining.signum() == 0 || contract.startDate().isAfter(contract.asOf())
                 ? BigDecimal.ZERO : null;
-            return new Balance(paid, remaining, null, debt);
+            return new Balance(paid, remaining, null, debt, contract.paymentPeriodicity());
         }
-        BigDecimal installment = typicalInstallment(schedule, contract.totalCost());
+        BigDecimal legacyInstallment = contract.agreedSchedule() ? null : typicalInstallment(schedule, contract.totalCost());
         BigDecimal due = BigDecimal.ZERO;
         YearMonth lastPaid = null;
 
@@ -73,15 +80,42 @@ public class PaymentServiceImpl implements PaymentService {
             if (period.dueDate().isAfter(contract.asOf())) {
                 break;
             }
-            due = index == schedule.size() - 1
-                ? contract.totalCost()
-                : installment.multiply(BigDecimal.valueOf(index + 1))
-                    .setScale(MONEY_SCALE, RoundingMode.HALF_UP).min(contract.totalCost());
+            due = amountDue(contract, index + 1, schedule.size(), legacyInstallment);
             if (due.compareTo(paid) <= 0) {
                 lastPaid = YearMonth.from(period.dueDate());
             }
         }
-        return new Balance(paid, remaining, lastPaid, due.subtract(paid).max(BigDecimal.ZERO));
+        return new Balance(paid, remaining, lastPaid, due.subtract(paid).max(BigDecimal.ZERO),
+            contract.paymentPeriodicity());
+    }
+
+    private List<Installment> agreedSchedule(Contract contract) {
+        LocalDate start = contract.startDate();
+        if (contract.paymentPeriodicity() == PaymentPeriodicity.FULL_TERM) {
+            return List.of(new Installment(contract.contractId(), start, null));
+        }
+        List<Installment> schedule = new ArrayList<>();
+        int step = contract.paymentPeriodicity().monthsBetweenPayments();
+        // Считаем от даты начала и исключаем дату окончания, чтобы не добавить лишний взнос.
+        for (int offset = 0; ; offset += step) {
+            LocalDate due = start.plusMonths(offset);
+            if (!due.isBefore(contract.endDate())) {
+                return schedule;
+            }
+            schedule.add(new Installment(contract.contractId(), due, null));
+        }
+    }
+
+    private BigDecimal amountDue(Contract contract, int periodsDue, int periods, BigDecimal legacyInstallment) {
+        BigDecimal total = contract.totalCost();
+        if (periodsDue == periods) {
+            return total;
+        }
+        BigDecimal count = BigDecimal.valueOf(periodsDue);
+        if (contract.agreedSchedule()) {
+            return total.multiply(count).divide(BigDecimal.valueOf(periods), MONEY_SCALE, RoundingMode.HALF_UP);
+        }
+        return legacyInstallment.multiply(count).setScale(MONEY_SCALE, RoundingMode.HALF_UP).min(total);
     }
 
     private BigDecimal typicalInstallment(List<Installment> schedule, BigDecimal total) {
@@ -102,6 +136,8 @@ public class PaymentServiceImpl implements PaymentService {
             latest = second.lastPaidMonth();
         }
         BigDecimal debt = first.debt() == null || second.debt() == null ? null : first.debt().add(second.debt());
-        return new Balance(first.paid().add(second.paid()), first.remaining().add(second.remaining()), latest, debt);
+        PaymentPeriodicity periodicity = first.paymentPeriodicity() == second.paymentPeriodicity()
+            ? first.paymentPeriodicity() : null;
+        return new Balance(first.paid().add(second.paid()), first.remaining().add(second.remaining()), latest, debt, periodicity);
     }
 }

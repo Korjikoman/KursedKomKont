@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#111613">
+  <title>КомКонт</title>
+  <link rel="stylesheet" href="/style.css">
+  <script src="/api.js" defer></script>
+  <script src="/app.js" defer></script>
+</head>
+<body>
+  <div id="login-screen" class="login-screen">
+    <header class="login-header">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">К</span><strong>КомКонт</strong></div>
+    </header>
+    <main class="login-main">
+      <form id="login-form" class="login-card">
+        <h1>Вход в КомКонт</h1>
+        <label class="field"><span>Логин</span><input name="login" required autocomplete="username" autocapitalize="none" spellcheck="false" maxlength="100"></label>
+        <label class="field"><span>Пароль</span><input name="password" type="password" required autocomplete="current-password"></label>
+        <label class="check show-password"><input id="show-password" type="checkbox"> Показать пароль</label>
+        <p id="login-error" class="notice error" role="alert" hidden></p>
+        <button id="login-submit" type="submit" class="button primary">Войти</button>
+      </form>
+    </main>
+  </div>
+
+  <div id="app" class="workspace" hidden>
+    <aside id="sidebar" class="sidebar">
+      <div class="brand"><span class="brand-mark" aria-hidden="true">К</span><strong>КомКонт</strong></div>
+      <label id="role-select-wrap" class="role-control" hidden><span>Рабочее место</span><select id="role-select"></select></label>
+      <nav id="navigation" aria-label="Разделы"></nav>
+      <div class="sidebar-footer">
+        <div class="account">
+          <span id="avatar" class="avatar" aria-hidden="true"></span>
+          <div class="account-name">
+            <strong id="account-login"></strong>
+            <small id="account-role"></small>
+          </div>
+        </div>
+        <button id="logout" type="button" class="button sign-out">Выйти</button>
+      </div>
+    </aside>
+
+    <header class="workspace-header">
+      <button id="menu-toggle" class="button menu-toggle" type="button" aria-controls="sidebar" aria-expanded="false">Меню</button>
+      <strong>КомКонт</strong>
+    </header>
+    <main id="page" class="workspace-main"></main>
+    <button id="menu-dismiss" class="menu-dismiss" type="button" aria-label="Закрыть меню" hidden></button>
+  </div>
+
+  <dialog id="confirm-dialog" aria-labelledby="confirm-title" aria-describedby="confirm-text">
+    <form method="dialog" class="confirmation">
+      <h2 id="confirm-title"></h2>
+      <p id="confirm-text" class="muted"></p>
+      <div class="button-row">
+        <button type="submit" class="button" value="cancel" autofocus>Отмена</button>
+        <button type="submit" class="button primary" value="confirm">Подтвердить</button>
+      </div>
+    </form>
+  </dialog>
+  <dialog id="contract-dialog" aria-labelledby="contract-title" aria-describedby="contract-student">
+    <form method="dialog" class="confirmation">
+      <h2 id="contract-title">Заключить договор</h2>
+      <p id="contract-student" class="muted"></p>
+      <div data-contract-periodicity></div>
+      <div class="button-row">
+        <button type="submit" class="button" value="cancel" formnovalidate>Отмена</button>
+        <button type="submit" class="button primary" value="sign">Заключить договор</button>
+      </div>
+    </form>
+  </dialog>
+  <div id="toast" class="toast" role="status" hidden></div>
+</body>
+</html>

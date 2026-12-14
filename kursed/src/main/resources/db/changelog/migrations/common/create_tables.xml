@@ -246,4 +246,15 @@
             CREATE INDEX payment_contract_date_idx ON public.payment (contract_id, payment_date);
         ]]></sql>
     </changeSet>
+    <changeSet id="create-student-enrollment" author="kursed" dbms="postgresql">
+        <sql><![CDATA[
+            CREATE TABLE public.student_enrollment (
+                student_id uuid PRIMARY KEY REFERENCES public.student (student_id),
+                application_id uuid NOT NULL UNIQUE,
+                educational_program_id uuid NOT NULL,
+                FOREIGN KEY (application_id, educational_program_id)
+                    REFERENCES public.application_educational_program_priority (application_id, educational_program_id)
+            );
+        ]]></sql>
+    </changeSet>
 </databaseChangeLog>

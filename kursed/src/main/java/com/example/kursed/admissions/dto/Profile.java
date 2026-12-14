@@ -4,6 +4,8 @@ import com.fasterxml.jackson.annotation.JsonProperty;
 import io.swagger.v3.oas.annotations.media.Schema;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.UUID;
 
 @Schema(description = "Анкета и файлы для регистрации абитуриента или обновления его документов")
 public record Profile(
@@ -44,11 +46,20 @@ public record Profile(
     @Schema(description = "Скан СНИЛС, прикреплённый к анкете")
     Upload snilsFile,
     @Schema(description = "Скан аттестата, прикреплённый к анкете")
-    Upload attestatFile
+    Upload attestatFile,
+    @Schema(description = "Ровно три UUID программ в порядке приоритета. Обязательно при регистрации")
+    List<UUID> programPriorities,
+    @Schema(description = "Результаты экзаменов. При изменении поле заменяет список, пустой массив очищает его")
+    List<ExamResult> examResults
 ) {
     public boolean hasIdentityFields() {
         return passportSeries != null || passportNumber != null || kemVidan != null || dataVidachi != null
             || codePodrazdelenia != null || name != null || surname != null || patronymic != null
             || gender != null || placeOfBirth != null || birthDate != null || address != null || snilsNumber != null;
+    }
+
+    public boolean hasDocumentChanges() {
+        return hasIdentityFields() || passportFile != null || snilsFile != null || attestatFile != null
+            || attestatNumber != null || attestatUploadDate != null;
     }
 }

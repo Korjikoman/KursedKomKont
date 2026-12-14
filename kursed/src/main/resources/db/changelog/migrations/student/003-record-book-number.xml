@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="student-record-book-number-sequence" author="kursed" dbms="postgresql">
+        <sql><![CDATA[
+            CREATE SEQUENCE public.student_record_book_number_seq AS integer
+                MINVALUE 10000000 MAXVALUE 99999999 START WITH 10000000 NO CYCLE;
+
+            CREATE UNIQUE INDEX student_record_book_number_uidx ON public.student (record_book_number);
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

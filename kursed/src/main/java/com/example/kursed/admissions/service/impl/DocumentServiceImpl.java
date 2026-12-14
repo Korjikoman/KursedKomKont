@@ -5,8 +5,10 @@ import com.example.kursed.admin.service.EmployeeService;
 import com.example.kursed.admissions.dto.*;
 import com.example.kursed.admissions.repository.DocumentRepository;
 import com.example.kursed.admissions.service.DocumentService;
+import com.example.kursed.admissions.service.AdmissionService;
 import com.example.kursed.admissions.service.EnrollmentService;
 import com.example.kursed.applicant.dto.DocumentType;
+import com.example.kursed.applicant.repository.ApplicantRepository;
 import com.example.kursed.common.Input;
 import com.example.kursed.common.MessageResponse;
 import com.example.kursed.common.SecureGenerator;
@@ -17,8 +19,11 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.Year;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 
@@ -88,19 +93,42 @@ public class DocumentServiceImpl implements DocumentService {
     private static final String INVALID_FILE_SIZE =
         "Размер файла должен совпадать с content и составлять от 1 байта до " + MAX_FILE_MEBIBYTES + " МБ";
     private static final String APPLICANT_NOT_FOUND = "Абитуриент не найден";
+    private static final int MAX_EXAM_RESULTS = 100;
+    private static final int EXAM_NAME_LENGTH = 100;
+    private static final int MIN_EXAM_SCORE = 0;
+    private static final int MAX_EXAM_SCORE = 100;
+    private static final int MIN_EXAM_YEAR = 1900;
+    private static final String EXAM_TYPE_FIELD = "название экзамена";
+    private static final String EXAM_RESULT_REQUIRED = "Укажите предмет, балл и год экзамена";
+    private static final String EXAM_SCORE_RANGE = "Балл экзамена должен быть от 0 до 100";
+    private static final String EXAM_YEAR_RANGE = "Год экзамена должен быть от 1900 до текущего года";
+    private static final String TOO_MANY_EXAM_RESULTS = "Можно указать не больше 100 результатов экзаменов";
 
     private final DocumentRepository documents;
+    private final ApplicantRepository applicants;
     private final EmployeeService employeeService;
     private final EnrollmentService enrollment;
+    private final AdmissionService admissions;
 
     @Override
     @Transactional
     public RegisterResponseDto register(Profile request) {
         UUID id = documents.createApplicant();
         saveProfile(id, request, false, false);
+        admissions.savePriorities(id, request.programPriorities());
+        saveExamResults(id, request.examResults());
         PortalCreate createRequest = createApplicantAccount(id);
-        employeeService.createPortalAccount(createRequest);
-        return new RegisterResponseDto(HttpStatus.CREATED.value(), PROFILE_CREATED, createRequest);
+        var account = employeeService.createPortalAccount(createRequest);
+        var credentials = new RegisteredApplicantAccount(id, account.login(), createRequest.password(), account.role());
+        return new RegisterResponseDto(HttpStatus.CREATED.value(), PROFILE_CREATED, credentials);
+    }
+
+    @Override
+    @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
+    public ApplicantEditProfile getEditProfile(UUID applicantId) {
+        var profile = applicants.findProfile(applicantId).orElseThrow(() -> Input.missing(APPLICANT_NOT_FOUND));
+        return new ApplicantEditProfile(profile, documents.findCertificateUploadDate(applicantId).orElse(null),
+            documents.findFileNames(applicantId), admissions.getPriorities(applicantId), documents.findExamResults(applicantId));
     }
 
     private PortalCreate createApplicantAccount(UUID id) {
@@ -131,22 +159,27 @@ public class DocumentServiceImpl implements DocumentService {
     @Transactional
     public MessageResponse replace(UUID applicantId, Profile request, boolean partial) {
         authorizeAndLock(applicantId);
-        saveProfile(applicantId, request, partial, true);
+        if (!partial || request.hasDocumentChanges()) {
+            saveProfile(applicantId, request, partial, true);
+        } else if (request.programPriorities() == null && request.examResults() == null) {
+            throw Input.invalid(DOCUMENT_CHANGES_REQUIRED);
+        }
+        if (request.programPriorities() != null) {
+            admissions.savePriorities(applicantId, request.programPriorities());
+        }
+        saveExamResults(applicantId, request.examResults());
         return new MessageResponse(HttpStatus.OK.value(), DOCUMENTS_UPDATED, applicantId);
     }
 
     @Override
     @Transactional
-    public StudentIdDto move(UUID applicantId) {
-        return new StudentIdDto(enrollment.enroll(applicantId).toString());
+    public EnrollmentResult move(UUID applicantId, UUID programId, UUID groupId) {
+        return enrollment.enroll(applicantId, programId, groupId);
     }
 
     private void saveProfile(UUID id, Profile request, boolean partial, boolean replaceCertificate) {
         if (request.hasIdentityFields() || !partial) {
             documents.saveIdentity(id, validatedIdentity(request, partial));
-        } else if (request.passportFile() == null && request.snilsFile() == null && request.attestatFile() == null
-                && request.attestatNumber() == null) {
-            throw Input.invalid(DOCUMENT_CHANGES_REQUIRED);
         }
         if (request.attestatNumber() != null) {
             String number = Input.required(request.attestatNumber(), MAX_CERTIFICATE_NUMBER_LENGTH, CERTIFICATE_NUMBER_FIELD);
@@ -159,6 +192,30 @@ public class DocumentServiceImpl implements DocumentService {
         storeFile(id, DocumentType.PASSPORT, request.passportFile());
         storeFile(id, DocumentType.SNILS, request.snilsFile());
         storeFile(id, DocumentType.CERTIFICATE, request.attestatFile());
+    }
+
+    private void saveExamResults(UUID applicantId, List<ExamResult> results) {
+        if (results == null) {
+            return;
+        }
+        if (results.size() > MAX_EXAM_RESULTS) {
+            throw Input.invalid(TOO_MANY_EXAM_RESULTS);
+        }
+        int currentYear = Year.now().getValue();
+        List<ExamResult> valid = results.stream().map(result -> {
+            if (result == null || result.score() == null || result.examYear() == null) {
+                throw Input.invalid(EXAM_RESULT_REQUIRED);
+            }
+            if (result.score() < MIN_EXAM_SCORE || result.score() > MAX_EXAM_SCORE) {
+                throw Input.invalid(EXAM_SCORE_RANGE);
+            }
+            if (result.examYear() < MIN_EXAM_YEAR || result.examYear() > currentYear) {
+                throw Input.invalid(EXAM_YEAR_RANGE);
+            }
+            return new ExamResult(Input.required(result.examType(), EXAM_NAME_LENGTH, EXAM_TYPE_FIELD),
+                result.score(), result.examYear());
+        }).toList();
+        documents.replaceExamResults(applicantId, valid);
     }
 
     private Identity validatedIdentity(Profile request, boolean partial) {

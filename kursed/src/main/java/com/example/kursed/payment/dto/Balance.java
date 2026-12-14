@@ -14,7 +14,9 @@ public record Balance(
     @Schema(description = "Последний полностью оплаченный период в формате год-месяц")
     YearMonth lastPaidMonth,
     @Schema(description = "Просроченная часть остатка, если график известен")
-    BigDecimal debt
+    BigDecimal debt,
+    @Schema(description = "Периодичность оплаты, если условия известны")
+    PaymentPeriodicity paymentPeriodicity
 ) {
-    public static final Balance EMPTY = new Balance(BigDecimal.ZERO, BigDecimal.ZERO, null, BigDecimal.ZERO);
+    public static final Balance EMPTY = new Balance(BigDecimal.ZERO, BigDecimal.ZERO, null, BigDecimal.ZERO, null);
 }

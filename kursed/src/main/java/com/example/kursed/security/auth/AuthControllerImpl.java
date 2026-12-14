@@ -28,6 +28,7 @@ public class AuthControllerImpl implements AuthController {
 
     @Override
     public CurrentAccount me() {
-        return new CurrentAccount(Access.currentAccount().accountId());
+        var account = Access.currentAccount();
+        return new CurrentAccount(account.accountId(), account.getUsername(), account.roles());
     }
 }

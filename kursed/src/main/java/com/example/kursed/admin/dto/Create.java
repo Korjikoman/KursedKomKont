@@ -11,7 +11,7 @@ import java.util.List;
 public record Create(
     @Schema(description = "Имя пользователя для входа")
     String login,
-    @Schema(description = "Начальный пароль сотрудника", accessMode = Schema.AccessMode.WRITE_ONLY)
+    @Schema(description = "Пароль сотрудника", accessMode = Schema.AccessMode.WRITE_ONLY)
     String password,
     @Schema(description = "Право чтения или чтения и записи. По умолчанию разрешены чтение и запись")
     Permission permission,

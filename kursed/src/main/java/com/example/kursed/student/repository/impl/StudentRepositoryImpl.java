@@ -33,11 +33,24 @@ public class StudentRepositoryImpl implements StudentRepository, CurrentStudentR
         """;
 
     private static final String SELECT_STUDY_DETAILS_BY_STUDENT_ID = """
-        SELECT * FROM public.kk_student_study_info(?)
+        SELECT study.full_name, coalesce(f.faculty_name, study.faculty_name) AS faculty_name,
+               coalesce(p.direction_code, study.direction_code) AS direction_code, study.group_name, study.rating
+        FROM public.kk_student_study_info(?) study
+        LEFT JOIN public.student_enrollment e ON e.student_id = study.student_id
+        LEFT JOIN public.educational_program p USING (educational_program_id)
+        LEFT JOIN public.specialty sp ON sp.specialty_id = p.specialty_id
+        LEFT JOIN public.faculty f ON f.faculty_id = sp.faculty_id
         """;
 
     private static final String SELECT_PROGRAM_BY_STUDENT_ID = """
-        SELECT * FROM public.kk_student_program(?)
+        WITH admitted AS (
+            SELECT p.specialty_id, p.program_name, p.study_duration, p.study_form
+            FROM public.student_enrollment e JOIN public.educational_program p USING (educational_program_id)
+            WHERE e.student_id = ?
+        )
+        SELECT * FROM admitted
+        UNION ALL
+        SELECT * FROM public.kk_student_program(?) WHERE NOT EXISTS (SELECT 1 FROM admitted)
         """;
 
     private static final String COLUMN_STUDENT_ID = "student_id";
@@ -83,6 +96,6 @@ public class StudentRepositoryImpl implements StudentRepository, CurrentStudentR
     public Optional<Program> findProgram(UUID studentId) {
         return jdbc.query(SELECT_PROGRAM_BY_STUDENT_ID, (rs, row) ->
             new Program(rs.getObject(COLUMN_SPECIALTY_ID, UUID.class), rs.getString(COLUMN_PROGRAM_NAME),
-                rs.getInt(COLUMN_STUDY_DURATION), rs.getString(COLUMN_STUDY_FORM)), studentId).stream().findFirst();
+                rs.getInt(COLUMN_STUDY_DURATION), rs.getString(COLUMN_STUDY_FORM)), studentId, studentId).stream().findFirst();
     }
 }

@@ -1,10 +1,14 @@
 package com.example.kursed.admissions.repository;
 
+import com.example.kursed.admissions.dto.ExamResult;
 import com.example.kursed.admissions.dto.Identity;
 import com.example.kursed.applicant.dto.DocumentType;
 import com.example.kursed.utils.dto.FileResponseDto;
 
 import java.time.LocalDate;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 
 public interface DocumentRepository {
@@ -16,6 +20,18 @@ public interface DocumentRepository {
 
     /** Проверяет наличие аттестата перед сохранением его файла. */
     boolean hasCertificate(UUID applicantId);
+
+    /** Читает сохранённую дату загрузки аттестата. */
+    Optional<LocalDate> findCertificateUploadDate(UUID applicantId);
+
+    /** Читает имена сканов для формы редактирования. */
+    Map<DocumentType, String> findFileNames(UUID applicantId);
+
+    /** Читает результаты экзаменов для формы редактирования. */
+    List<ExamResult> findExamResults(UUID applicantId);
+
+    /** Заменяет результаты экзаменов абитуриента внутри транзакции анкеты. */
+    void replaceExamResults(UUID applicantId, List<ExamResult> results);
 
     /** Сохраняет паспортные данные и СНИЛС абитуриента. */
     void saveIdentity(UUID applicantId, Identity identity);

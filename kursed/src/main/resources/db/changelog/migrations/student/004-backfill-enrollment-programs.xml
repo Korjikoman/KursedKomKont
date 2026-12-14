@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="backfill-enrollment-programs" author="kursed" dbms="postgresql" context="@dev">
+        <sql><![CDATA[
+            -- Для этих записей учебная группа, договор и завершённое заявление указывают на одну программу.
+            WITH known_enrollments (student_id, application_id, educational_program_id) AS (
+                VALUES
+                    ('08efa5f6-0c81-5fcb-82ec-590978ca6f7e'::uuid, '19ed211c-3da5-58d3-adc2-0a0b6fe7afcb'::uuid, '1bb0078c-daae-5377-87a3-67bf4b0a62ba'::uuid),
+                    ('8b35bb9c-038c-5310-91f7-c45742739e01', '4f306cd4-ce42-59f0-b7f2-1f9bf1a61bbe', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6'),
+                    ('19f03b95-4440-5ea0-a6b4-61c91888876e', '64d834be-45cb-5341-9183-829c7dd8e012', '1bb0078c-daae-5377-87a3-67bf4b0a62ba'),
+                    ('24651f91-34c6-5857-871f-8cd39360797a', '39a3cf97-bef5-5c35-a121-bbbcff1df7fa', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e'),
+                    ('31da9857-2d10-5dd8-a8e1-b3890932b90d', '51a33494-ce6c-5dad-ada9-4cdb65971ba4', 'a4e3c17d-84c3-5064-b2fa-63fe8bed911e'),
+                    ('2668217d-8d43-5fc3-92ee-ec98e0f8e4a2', 'fec5ebf6-377b-5991-a92b-4e08ecae02b0', '5e46b1ee-f77f-57fa-8b4d-d39d840851d6'),
+                    ('ed7e6b45-fb0b-5f28-b659-a4016090d5cd', '144e04bf-3904-500f-8599-e242a73226ed', '1bb0078c-daae-5377-87a3-67bf4b0a62ba')
+            )
+            INSERT INTO public.student_enrollment (student_id, application_id, educational_program_id)
+            SELECT k.student_id, k.application_id, k.educational_program_id
+            FROM known_enrollments k
+            JOIN public.student s ON s.student_id = k.student_id
+            JOIN public.application a ON a.application_id = k.application_id AND a.applicant_id = s.applicant_id
+            JOIN public.application_educational_program_priority p
+              ON p.application_id = k.application_id AND p.educational_program_id = k.educational_program_id
+            WHERE a.application_status = 'COMPLETED'
+            ON CONFLICT DO NOTHING;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

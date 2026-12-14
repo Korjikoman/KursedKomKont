@@ -60,6 +60,17 @@ public class EmployeeRepositoryImpl implements EmployeeRepository {
         DELETE FROM public.user_role
         WHERE account_id = ? AND role_name IN ('ADMISSIONS', 'ACCOUNTANT', 'ADMIN')
         """;
+    private static final String DELETE_UNUSED_EMPLOYEE_ACCOUNT = """
+        DELETE FROM public.user_account a
+        WHERE a.account_id = ? AND a.applicant_id IS NULL
+          AND NOT EXISTS (SELECT 1 FROM public.user_role r WHERE r.account_id = a.account_id)
+          AND NOT EXISTS (SELECT 1 FROM public.student s WHERE s.account_id = a.account_id)
+        """;
+    private static final String UPDATE_EMPLOYEE_CREDENTIALS = """
+        UPDATE public.user_account
+        SET login = coalesce(?, login), password_hash = coalesce(?, password_hash)
+        WHERE account_id = ?
+        """;
     private static final String INSERT_APPLICANT_ACCOUNT = """
         INSERT INTO public.user_account (applicant_id, login, password_hash)
         SELECT applicant_id, ?, ? FROM public.applicant WHERE applicant_id = ?
@@ -109,7 +120,9 @@ public class EmployeeRepositoryImpl implements EmployeeRepository {
 
     @Override
     public Optional<Employee> lock(UUID employeeId) {
-        return findEmployees(SELECT_EMPLOYEE_FOR_UPDATE, employeeId).stream().findFirst();
+        return findEmployees(SELECT_EMPLOYEE_FOR_UPDATE, employeeId).stream()
+            .filter(employee -> employee.roles().stream().anyMatch(assignment -> assignment.role().isEmployee()))
+            .findFirst();
     }
 
     @Override
@@ -119,6 +132,17 @@ public class EmployeeRepositoryImpl implements EmployeeRepository {
         saveRoles(employeeId, roles);
         return findEmployees(SELECT_EMPLOYEE_BY_ID, employeeId).stream().findFirst()
             .orElseThrow(() -> Input.missing(EMPLOYEE_NOT_FOUND));
+    }
+
+    @Override
+    public void updateCredentials(UUID employeeId, String login, String passwordHash) {
+        jdbc.update(UPDATE_EMPLOYEE_CREDENTIALS, login, passwordHash, employeeId);
+    }
+
+    @Override
+    public void delete(UUID employeeId) {
+        jdbc.update(DELETE_EMPLOYEE_ROLES, employeeId);
+        jdbc.update(DELETE_UNUSED_EMPLOYEE_ACCOUNT, employeeId);
     }
 
     @Override

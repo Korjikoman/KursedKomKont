@@ -4,6 +4,7 @@ import com.example.kursed.accountant.dto.UserData;
 import com.example.kursed.admin.dto.Change;
 import com.example.kursed.admin.dto.Create;
 import com.example.kursed.admin.dto.Employee;
+import com.example.kursed.admin.dto.EmployeeCredentialsUpdate;
 import com.example.kursed.admin.dto.PortalAccount;
 import com.example.kursed.admin.dto.PortalCreate;
 import com.example.kursed.admin.repository.EmployeeRepository;
@@ -14,6 +15,7 @@ import com.example.kursed.security.AssignedRole;
 import com.example.kursed.security.Permission;
 import com.example.kursed.security.Role;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
@@ -30,6 +32,8 @@ public class EmployeeServiceImpl implements EmployeeService {
     private static final String EMPLOYEE_NOT_FOUND = "Сотрудник не найден";
     private static final String EMPLOYEE_SELECTOR_REQUIRED = "Укажите UUID или логин сотрудника";
     private static final String ROLE_OR_PERMISSION_REQUIRED = "Укажите role, permission или полный список roles";
+    private static final String NEW_CREDENTIALS_REQUIRED = "Укажите новый логин или пароль";
+    private static final String LOGIN_TAKEN = "Этот логин уже используется";
     private static final String PORTAL_ACCOUNT_DETAILS_REQUIRED = "Укажите applicantId и роль APPLICANT или STUDENT";
     private static final String PORTAL_APPLICANT_NOT_FOUND = "Абитуриент или зачисленный студент не найден";
     private static final String INVALID_EMPLOYEE_ROLE = "Для сотрудника укажите роль ADMISSIONS, ACCOUNTANT или ADMIN";
@@ -89,6 +93,30 @@ public class EmployeeServiceImpl implements EmployeeService {
             request.role() == null ? current.role() : request.role(),
             request.permission() == null ? current.permission() : request.permission());
         return employeesRepository.changeRoles(employeeId, requestedRoles(List.of(replacement), null));
+    }
+
+    @Override
+    @Transactional
+    public Employee updateCredentials(UUID employeeId, EmployeeCredentialsUpdate request) {
+        if (request.login() == null && request.password() == null) {
+            throw Input.invalid(NEW_CREDENTIALS_REQUIRED);
+        }
+        String login = request.login() == null ? null : AccountCredentials.login(request.login());
+        String passwordHash = request.password() == null ? null : passwords.encode(AccountCredentials.password(request.password()));
+        Employee employee = employeesRepository.lock(employeeId).orElseThrow(() -> Input.missing(EMPLOYEE_NOT_FOUND));
+        try {
+            employeesRepository.updateCredentials(employeeId, login, passwordHash);
+        } catch (DuplicateKeyException ignored) {
+            throw Input.conflict(LOGIN_TAKEN);
+        }
+        return new Employee(employeeId, Input.orElse(login, employee.login()), employee.roles());
+    }
+
+    @Override
+    @Transactional
+    public void delete(UUID employeeId) {
+        employeesRepository.lock(employeeId).orElseThrow(() -> Input.missing(EMPLOYEE_NOT_FOUND));
+        employeesRepository.delete(employeeId);
     }
 
     @Override

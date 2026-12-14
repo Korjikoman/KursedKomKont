@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
 import java.util.Objects;
+import java.util.UUID;
 
 @RestController
 @RequiredArgsConstructor
@@ -24,6 +25,11 @@ public class AccountantControllerImpl implements AccountantController {
     }
 
     @Override
+    public SignedContract signContract(UUID studentId, ContractPaymentTerms request) {
+        return accountant.signContract(studentId, request.paymentPeriodicity());
+    }
+
+    @Override
     public StudentsDto getStudents(SpecialtySelector specialityCode) {
         List<StudentRow> studentsList;
         if (Objects.isNull(specialityCode)) {
@@ -32,6 +38,12 @@ public class AccountantControllerImpl implements AccountantController {
             studentsList = accountant.getStudents(specialityCode.specialityCode());
         }
         return new StudentsDto(studentsList);
+    }
+
+    @Override
+    public StudentsDto getStudentsByContract(boolean hasContract, SpecialtySelector specialityCode) {
+        return new StudentsDto(accountant.getStudentsByContract(
+            specialityCode == null ? null : specialityCode.specialityCode(), hasContract));
     }
 
 

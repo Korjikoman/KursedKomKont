@@ -1,0 +1,84 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="seed-applicants-2026" author="kursed" dbms="postgresql" context="@dev">
+        <sql splitStatements="false"><![CDATA[
+            DO $$
+            DECLARE
+                campaign_id constant uuid := 'dde735e0-2a39-551d-8813-d63592b9ce3d';
+                exam_year constant integer := 2026;
+                programs constant uuid[] := ARRAY[
+                    '1bb0078c-daae-5377-87a3-67bf4b0a62ba', -- 09.03.04
+                    '5e46b1ee-f77f-57fa-8b4d-d39d840851d6', -- 09.03.03
+                    'a4e3c17d-84c3-5064-b2fa-63fe8bed911e'  -- 38.03.01
+                ]::uuid[];
+                -- Профиль dev назначает пароль подготовленным аккаунтам при старте.
+                prepared_hash constant text := '{bcrypt}$2a$10$mvpXQ/Yn8tfM03O2w8JpTOZs.f3NQRJlyMFHfVWrFhms.jv2iqiXe';
+                candidate record;
+                new_applicant_id uuid;
+                new_application_id uuid;
+                new_account_id uuid;
+            BEGIN
+                FOR candidate IN
+                    SELECT * FROM (VALUES
+                        ( 1, 'Алина',     'Русанова',   'Евгеньевна',     2, 1, 94, 96, 92),
+                        ( 2, 'Максим',    'Черкасов',   'Владимирович',   1, 1, 85, 94, 93),
+                        ( 3, 'Лидия',     'Жукова',     'Сергеевна',      2, 1, 90, 85, 90),
+                        ( 4, 'Роман',     'Белозёров',  'Артёмович',      1, 1, 78, 89, 84),
+                        ( 5, 'Виктор',    'Корнилов',   'Андреевич',      1, 1, 72, 81, 76),
+                        ( 6, 'Софья',     'Седова',     'Олеговна',       2, 2, 95, 92, 96),
+                        ( 7, 'Глеб',      'Морозов',    'Игоревич',       1, 2, 88, 93, 87),
+                        ( 8, 'Надежда',   'Комарова',   'Павловна',      2, 2, 86, 85, 91),
+                        ( 9, 'Денис',     'Астафьев',   'Романович',     1, 2, 80, 83, 88),
+                        (10, 'Валерия',   'Ильина',     'Дмитриевна',     2, 2, 82, 75, 79),
+                        (11, 'Мария',     'Федотова',   'Александровна',  2, 3, 98, 91, 94),
+                        (12, 'Егор',      'Калашников', 'Михайлович',     1, 3, 87, 92, 91),
+                        (13, 'Таисия',    'Куликова',   'Антоновна',      2, 3, 91, 80, 89),
+                        (14, 'Александр', 'Демидов',    'Ильич',          1, 3, 79, 84, 86),
+                        (15, 'Вероника',  'Мельникова', 'Николаевна',     2, 3, 85, 72, 81)
+                    ) AS input(row_number, given_name, surname, patronymic, gender, first_choice,
+                               language_score, math_score, elective_score)
+                LOOP
+                    INSERT INTO public.applicant DEFAULT VALUES RETURNING applicant_id INTO new_applicant_id;
+                    PERFORM public.kk_save_applicant_identity(
+                        new_applicant_id, '9909', lpad((62600 + candidate.row_number)::text, 6, '0'),
+                        'Учебный отдел', DATE '2022-06-20', '000-001', candidate.given_name, candidate.surname,
+                        candidate.patronymic, NULL, NULL, candidate.gender::smallint, 'Барнаул',
+                        '000-000-' || (100 + candidate.row_number)::text || ' 00'
+                    );
+
+                    INSERT INTO public.application (admission_campaign_id, applicant_id, application_number,
+                                                    submission_date, application_status)
+                    VALUES (campaign_id, new_applicant_id, 'П-2026-' || (100 + candidate.row_number)::text,
+                            DATE '2026-07-14' + candidate.row_number, 'PROCESSED')
+                    RETURNING application_id INTO new_application_id;
+
+                    INSERT INTO public.application_educational_program_priority
+                        (application_id, educational_program_id, priority)
+                    SELECT new_application_id, program_id,
+                           ((position::integer - candidate.first_choice + cardinality(programs)) % cardinality(programs)) + 1
+                    FROM unnest(programs) WITH ORDINALITY AS choice(program_id, position);
+
+                    INSERT INTO public.exam_result (applicant_id, exam_year, exam_type, score)
+                    VALUES
+                        (new_applicant_id, exam_year, 'Русский язык', candidate.language_score),
+                        (new_applicant_id, exam_year, 'Математика', candidate.math_score),
+                        (new_applicant_id, exam_year,
+                         CASE candidate.first_choice WHEN 3 THEN 'Обществознание' ELSE 'Информатика' END,
+                         candidate.elective_score);
+
+                    INSERT INTO public.user_account (login, password_hash, applicant_id)
+                    VALUES ('applicant.2026.' || lpad(candidate.row_number::text, 2, '0'), prepared_hash, new_applicant_id)
+                    RETURNING account_id INTO new_account_id;
+
+                    INSERT INTO public.user_role (account_id, role_name, permission)
+                    VALUES (new_account_id, 'APPLICANT', 'READ_WRITE');
+                END LOOP;
+            END;
+            $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

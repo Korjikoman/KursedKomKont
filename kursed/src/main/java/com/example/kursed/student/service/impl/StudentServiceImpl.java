@@ -12,16 +12,13 @@ import com.example.kursed.student.dto.StudyDetails;
 import com.example.kursed.student.repository.StudentRepository;
 import com.example.kursed.student.service.StudentLookup;
 import com.example.kursed.student.service.StudentService;
+import com.example.kursed.student.service.StudyCertificateRenderer;
 import com.example.kursed.utils.dto.FileResponseDto;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
 import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.util.HtmlUtils;
-
-import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.util.List;
 
 @Service
@@ -31,26 +28,15 @@ public class StudentServiceImpl implements StudentService {
     private static final String PAYMENT_REPORT_FORMAT = "Оплачено: %s руб. Остаток к оплате: %s руб. Просрочено: %s.";
     private static final String PAYMENT_SCHEDULE_UNKNOWN = "график платежей не определён";
     private static final String RUBLE_SUFFIX = " руб.";
-    private static final String INCOMPLETE_CERTIFICATE_DATA = "Для справки нужны ФИО и учебная группа студента";
+    private static final String INCOMPLETE_CERTIFICATE_DATA = "Для справки нужны ФИО и сведения об обучении студента";
     private static final String CERTIFICATE_FILENAME = "study-certificate.html";
     private static final String CERTIFICATE_CONTENT_TYPE = "text/html; charset=UTF-8";
     private static final String PROGRAM_NOT_FOUND = "Образовательная программа не найдена";
     private static final String STUDENT_NOT_FOUND = "Студент не найден";
-    private static final String MISSING_CERTIFICATE_VALUE = "—";
-    private static final String CERTIFICATE_TEMPLATE = """
-        <!doctype html>
-        <html lang="ru"><head><meta charset="utf-8"><title>Справка об обучении</title></head>
-        <body><main>
-        <h1>Справка об обучении</h1>
-        <p>Подтверждается, что %s числится в учебной группе %s.</p>
-        <p>Факультет: %s<br>Направление: %s<br>Студенческий билет: %s</p>
-        <p>Дата формирования: %s</p>
-        </main></body></html>
-        """;
-
     private final StudentLookup studentLookup;
     private final StudentRepository students;
     private final PaymentService payments;
+    private final StudyCertificateRenderer certificates;
 
     @Override
     public PaymentReport getPaymentReport(String studentId, String studentNumber) {
@@ -74,13 +60,11 @@ public class StudentServiceImpl implements StudentService {
     public Certificate getCertificate(String studentId, String studentNumber) {
         Student student = studentLookup.resolve(studentId, studentNumber);
         StudyDetails details = details(student);
-        if (details.fullName() == null || details.study().group() == null) {
+        Program program = students.findProgram(student.id()).orElse(null);
+        if (details.fullName() == null || (details.study().group() == null && program == null)) {
             throw Input.conflict(INCOMPLETE_CERTIFICATE_DATA);
         }
-        String html = CERTIFICATE_TEMPLATE.formatted(
-            escape(details.fullName()), escape(details.study().group()), escape(details.study().faculty()),
-            escape(details.study().directionCode()), escape(student.recordBookNumber()), LocalDate.now());
-        byte[] content = html.getBytes(StandardCharsets.UTF_8);
+        byte[] content = certificates.render(details, program, student.recordBookNumber());
         return new Certificate(new FileResponseDto(CERTIFICATE_FILENAME, CERTIFICATE_CONTENT_TYPE,
             content.length, content));
     }
@@ -95,7 +79,4 @@ public class StudentServiceImpl implements StudentService {
         return students.findStudyDetails(student.id()).orElseThrow(() -> Input.missing(STUDENT_NOT_FOUND));
     }
 
-    private String escape(String text) {
-        return HtmlUtils.htmlEscape(text == null ? MISSING_CERTIFICATE_VALUE : text, StandardCharsets.UTF_8.name());
-    }
 }

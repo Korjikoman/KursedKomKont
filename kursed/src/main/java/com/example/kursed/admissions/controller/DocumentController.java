@@ -18,6 +18,10 @@ public interface DocumentController {
     @ResponseStatus(HttpStatus.CREATED)
     RegisterResponseDto register(@RequestBody Profile request);
 
+    @Operation(summary = "Получить сохранённую анкету для редактирования")
+    @GetMapping(path = "/profile/{applicantId}", consumes = MediaType.ALL_VALUE)
+    ApplicantEditProfile getEditProfile(@PathVariable UUID applicantId);
+
     @Operation(summary = "Добавить аттестат абитуриента")
     @PostMapping("/add/{applicantId}")
     MessageResponse addCertificate(@PathVariable UUID applicantId, @RequestBody Certificate request);
@@ -30,9 +34,9 @@ public interface DocumentController {
     @PatchMapping("/edit/{applicantId}")
     MessageResponse patch(@PathVariable UUID applicantId, @RequestBody Profile request);
 
-    @Operation(summary = "Перевести абитуриента в статус студента")
+    @Operation(summary = "Зачислить абитуриента в выбранную группу и выдать номер студенческого билета")
     @PostMapping("/changeStatus")
-    StudentIdDto move(@RequestBody ChangeApplicantStatusDto request);
+    EnrollmentResult move(@RequestBody ChangeApplicantStatusDto request);
 
     @Operation(summary= "Отчислить студента")
     @PostMapping("/expel")

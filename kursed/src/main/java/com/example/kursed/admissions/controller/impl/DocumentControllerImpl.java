@@ -20,8 +20,12 @@ public class DocumentControllerImpl implements DocumentController {
 
     @Override
     public RegisterResponseDto register(Profile request) {
-
         return documents.register(request);
+    }
+
+    @Override
+    public ApplicantEditProfile getEditProfile(UUID applicantId) {
+        return documents.getEditProfile(applicantId);
     }
 
     @Override
@@ -40,8 +44,8 @@ public class DocumentControllerImpl implements DocumentController {
     }
 
     @Override
-    public StudentIdDto move(ChangeApplicantStatusDto request) {
-        return documents.move(request.applicantId());
+    public EnrollmentResult move(ChangeApplicantStatusDto request) {
+        return documents.move(request.applicantId(), request.programId(), request.groupId());
     }
 
     @Override

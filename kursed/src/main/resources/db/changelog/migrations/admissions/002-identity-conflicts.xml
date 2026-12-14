@@ -1,0 +1,113 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog
+        xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+        xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+        xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+                        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="admissions-identity-conflicts" author="kursed" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            CREATE OR REPLACE FUNCTION public.kk_save_applicant_identity(
+                p_applicant_id uuid, p_series text, p_number text, p_issued_by text,
+                p_issue_date date, p_subdivision_code text, p_name text, p_surname text,
+                p_patronymic text, p_birth_date date, p_address text, p_gender smallint,
+                p_place_of_birth text, p_snils text
+            )
+            RETURNS void
+            LANGUAGE plpgsql
+            AS $$
+            DECLARE
+                current_identity record;
+                data_id uuid;
+                passport_owners uuid[];
+                snils_owners uuid[];
+            BEGIN
+                PERFORM 1 FROM public.applicant a WHERE a.applicant_id = p_applicant_id FOR UPDATE;
+                IF NOT FOUND THEN
+                    RAISE EXCEPTION 'Applicant not found' USING ERRCODE = 'P0002';
+                END IF;
+                -- Сериализуем проверку паспорта и СНИЛС после блокировки строки абитуриента.
+                PERFORM pg_advisory_xact_lock(73203, 2);
+
+                SELECT * INTO current_identity FROM public.kk_applicant_identity(p_applicant_id);
+                p_series := COALESCE(p_series, current_identity.series);
+                p_number := COALESCE(p_number, current_identity.passport_number);
+                p_issued_by := COALESCE(p_issued_by, current_identity.issued_by);
+                p_issue_date := COALESCE(p_issue_date, current_identity.issue_date);
+                p_subdivision_code := COALESCE(p_subdivision_code, current_identity.subdivision_code);
+                p_name := COALESCE(p_name, current_identity.given_name);
+                p_surname := COALESCE(p_surname, current_identity.surname);
+                p_patronymic := COALESCE(p_patronymic, current_identity.patronymic);
+                p_birth_date := COALESCE(p_birth_date, current_identity.birth_date);
+                p_address := COALESCE(p_address, current_identity.address);
+                p_gender := COALESCE(p_gender, current_identity.gender);
+                p_place_of_birth := COALESCE(p_place_of_birth, current_identity.place_of_birth);
+                p_snils := COALESCE(p_snils, current_identity.snils);
+
+                IF p_issue_date IS NULL OR p_issue_date < p_birth_date
+                   OR length(concat_ws(' ', p_name, p_patronymic, p_surname)) > 255 OR EXISTS (
+                    SELECT 1 FROM unnest(ARRAY[p_series, p_number, p_issued_by, p_subdivision_code,
+                                                p_name, p_surname, p_snils]) AS input(value)
+                    WHERE nullif(btrim(input.value), '') IS NULL
+                ) THEN
+                    RAISE EXCEPTION 'Invalid applicant identity' USING ERRCODE = 'P2001';
+                END IF;
+                SELECT array_agg(DISTINCT pd.applicant_id) INTO passport_owners
+                FROM public.passport p
+                JOIN public.personal_data pd USING (personal_data_id)
+                WHERE pd.applicant_id <> p_applicant_id
+                  AND regexp_replace(p.series, '[[:space:]]+', '', 'g') = p_series
+                  AND regexp_replace(p.passport_number, '[[:space:]]+', '', 'g') = p_number;
+
+                SELECT array_agg(DISTINCT pd.applicant_id) INTO snils_owners
+                FROM public.personal_data pd
+                WHERE pd.applicant_id <> p_applicant_id
+                  AND regexp_replace(pd.snils, '[[:space:]-]+', '', 'g') = regexp_replace(p_snils, '[[:space:]-]+', '', 'g');
+
+                IF passport_owners IS NOT NULL AND snils_owners IS NOT NULL THEN
+                    IF cardinality(passport_owners) = 1 AND passport_owners = snils_owners THEN
+                        RAISE EXCEPTION 'Passport and SNILS already in use'
+                            USING ERRCODE = 'P2004', DETAIL = passport_owners[1]::text;
+                    END IF;
+                    RAISE EXCEPTION 'Passport and SNILS already in use' USING ERRCODE = 'P2004';
+                ELSIF passport_owners IS NOT NULL THEN
+                    IF cardinality(passport_owners) = 1 THEN
+                        RAISE EXCEPTION 'Passport already in use'
+                            USING ERRCODE = 'P2002', DETAIL = passport_owners[1]::text;
+                    END IF;
+                    RAISE EXCEPTION 'Passport already in use' USING ERRCODE = 'P2002';
+                ELSIF snils_owners IS NOT NULL THEN
+                    IF cardinality(snils_owners) = 1 THEN
+                        RAISE EXCEPTION 'SNILS already in use'
+                            USING ERRCODE = 'P2003', DETAIL = snils_owners[1]::text;
+                    END IF;
+                    RAISE EXCEPTION 'SNILS already in use' USING ERRCODE = 'P2003';
+                END IF;
+
+                data_id := current_identity.personal_data_id;
+                IF data_id IS NULL THEN
+                    INSERT INTO public.personal_data (applicant_id, snils)
+                    VALUES (p_applicant_id, p_snils)
+                    RETURNING personal_data_id INTO data_id;
+                ELSE
+                    UPDATE public.personal_data SET snils = p_snils WHERE personal_data_id = data_id;
+                END IF;
+
+                IF current_identity.passport_id IS NULL THEN
+                    INSERT INTO public.passport (personal_data_id, series, passport_number, issued_by, issue_date,
+                        subdivision_code, full_name, given_name, surname, patronymic, birth_date, address, gender, place_of_birth)
+                    VALUES (data_id, p_series, p_number, p_issued_by, p_issue_date, p_subdivision_code,
+                        concat_ws(' ', p_name, p_patronymic, p_surname), p_name, p_surname,
+                        p_patronymic, p_birth_date, p_address, p_gender, p_place_of_birth);
+                ELSE
+                    UPDATE public.passport SET series = p_series, passport_number = p_number, issued_by = p_issued_by,
+                        issue_date = p_issue_date, subdivision_code = p_subdivision_code,
+                        full_name = concat_ws(' ', p_name, p_patronymic, p_surname), given_name = p_name,
+                        surname = p_surname, patronymic = p_patronymic, birth_date = p_birth_date,
+                        address = p_address, gender = p_gender, place_of_birth = p_place_of_birth
+                    WHERE passport_id = current_identity.passport_id;
+                END IF;
+            END;
+            $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>
